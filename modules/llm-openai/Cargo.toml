@@ -17,3 +17,6 @@ wit-bindgen = { workspace = true }
 
 [package.metadata.rad]
 ship = true
+
+[lints]
+workspace = true

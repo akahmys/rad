@@ -95,11 +95,8 @@ pub(crate) fn spawn_bash_process_rpc(
         });
         let pgid_str = pgid.to_string();
         loop {
-            let done = monitor_single_process_tick(
-                pgid_str.clone(),
-                &active_processes_clone,
-                &event_tx_clone,
-            );
+            let done =
+                monitor_single_process_tick(&pgid_str, &active_processes_clone, &event_tx_clone);
             if done {
                 break;
             }
@@ -137,25 +134,25 @@ pub(crate) fn handle_process(
 }
 
 fn monitor_single_process_tick(
-    pgid: String,
+    pgid: &str,
     active_processes: &Arc<Mutex<HashMap<String, RunningProcess>>>,
     event_tx: &std::sync::mpsc::Sender<RasCoreEvent>,
 ) -> bool {
     let mut procs = active_processes.lock();
-    let Some(proc) = procs.get_mut(&pgid) else {
+    let Some(proc) = procs.get_mut(pgid) else {
         return true;
     };
 
     let (stdout, stderr) = proc.read_available();
     if !stdout.is_empty() {
         let _ = event_tx.send(RasCoreEvent::ProcessStdout {
-            pgid: pgid.clone(),
+            pgid: pgid.to_string(),
             data: stdout,
         });
     }
     if !stderr.is_empty() {
         let _ = event_tx.send(RasCoreEvent::ProcessStderr {
-            pgid: pgid.clone(),
+            pgid: pgid.to_string(),
             data: stderr,
         });
     }
@@ -164,11 +161,11 @@ fn monitor_single_process_tick(
         Ok(Some(status)) => {
             let code = i32::try_from(status.exit_code()).ok();
             let _ = event_tx.send(RasCoreEvent::ProcessExited {
-                pgid: pgid.clone(),
+                pgid: pgid.to_string(),
                 exit_code: code,
             });
             proc.unregister_pgid();
-            procs.remove(&pgid);
+            procs.remove(pgid);
             true
         }
         Ok(None) => {
@@ -196,10 +193,10 @@ fn monitor_single_process_tick(
                     },
                 });
                 let _ = event_tx.send(RasCoreEvent::ProcessExited {
-                    pgid: pgid.clone(),
+                    pgid: pgid.to_string(),
                     exit_code: None,
                 });
-                procs.remove(&pgid);
+                procs.remove(pgid);
                 true
             } else {
                 false
@@ -208,10 +205,10 @@ fn monitor_single_process_tick(
         Err(_) => {
             proc.kill_group();
             let _ = event_tx.send(RasCoreEvent::ProcessExited {
-                pgid: pgid.clone(),
+                pgid: pgid.to_string(),
                 exit_code: None,
             });
-            procs.remove(&pgid);
+            procs.remove(pgid);
             true
         }
     }

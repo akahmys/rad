@@ -93,11 +93,11 @@ and 1001). Until then, `TESTING.md` §4 is what must pass.
 
 ## Changing the rules
 
-A rule is anything that states or enforces one: the phase documents, `deny.toml`,
+A rule is anything that states or enforces one: the phase documents, the lint
+levels in `Cargo.toml`, `rustfmt.toml`, `rust-toolchain.toml`, `deny.toml`,
 `.betterleaks.toml`, `.cargo/config.toml`, `.github/workflows/ci.yml`, and —
-once Phase 74 creates them — the lint levels in `Cargo.toml`, `clippy.toml`,
-`rustfmt.toml`, `rust-toolchain.toml`, `.claude/settings.json`, and everything
-in `scripts/audit/` and `scripts/hooks/`.
+once Phase 74 creates them — `clippy.toml`, `.claude/settings.json`, and
+everything in `scripts/audit/` and `scripts/hooks/`.
 
 1. **The human decides.** An agent proposes a change, tightening or loosening,
    and makes it only once the human approves it in the session.

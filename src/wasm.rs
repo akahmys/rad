@@ -142,14 +142,12 @@ impl WasmRuntime {
             || self.role == "web-access"
         {
             Ok(())
+        } else if let Some(ref ext) = self.extension {
+            ext.call_on_event(&mut self.store, &wit_event)
+                .map_err(|e| format_wasm_error(&ext_name, "on_event", &e))?
+                .map_err(|e| format!("Extension internal error: {e}"))
         } else {
-            if let Some(ref ext) = self.extension {
-                ext.call_on_event(&mut self.store, &wit_event)
-                    .map_err(|e| format_wasm_error(&ext_name, "on_event", &e))?
-                    .map_err(|e| format!("Extension internal error: {e}"))
-            } else {
-                Err("Legacy extension bindings missing".to_string())
-            }
+            Err("Legacy extension bindings missing".to_string())
         }
     }
 

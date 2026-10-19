@@ -102,7 +102,10 @@ impl bindings::wit::HostExecutionHandle for WasmState {
         match running.child.wait() {
             Ok(status) => {
                 running.unregister_pgid();
-                Ok(status.exit_code() as i32)
+                let code = status.exit_code();
+                // The WIT signature is i32 and an exit code is u32, so a value
+                // that does not fit is an error, not a wrapped number.
+                i32::try_from(code).map_err(|_| format!("exit code {code} does not fit in i32"))
             }
             Err(e) => Err(e.to_string()),
         }

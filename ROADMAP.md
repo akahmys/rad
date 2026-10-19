@@ -11,18 +11,20 @@ implemented. Completed phases and the AWU index are in
 Overwritten at the end of every unit of work (PLANNING.md §1). It is a snapshot,
 not a log; history is in git.
 
-- **Done**: Phase 74 AWU 991–994 and 996, and AWU 995's tests. The plan state
-  is this file, `AGENTS.md` and `PLANNING.md` are rebuilt around the hierarchy
-  of truth, the four crates that escape `clippy::pedantic` are 58 findings
-  closer to it (85 down to 27), the path-and-permission boundary has 31 tests
-  where it had none, and the `.rad` exemption it exposed is gone (ADR-0002). Before that,
+- **Done**: Phase 74 AWU 991–997. The plan state is this file, `AGENTS.md` and
+  `PLANNING.md` are rebuilt around the hierarchy of truth, the four crates that
+  escaped `clippy::pedantic` are down from 85 findings to 2 (both parked with a
+  reason), the path-and-permission boundary has 30 tests where it had none, the
+  `.rad` exemption those tests exposed is gone (ADR-0002), and lints are
+  inherited from one table on a pinned toolchain (ADR-0003). AWU 991–996 are
+  committed; 995's remainder and 997 are in the working tree. Before that,
   Phase 71 stage 9's moves, AWU 985–990: the DAG and the terminal's output half
   are modules, and the host owns no conversation at all.
-- **Next**: the rest of AWU 995 — the 27 findings that change code shape:
-  `single_match_else` (9), `needless_pass_by_value` (5), `similar_names` (3),
-  `items_after_statements` (3), `too_many_lines` (2), and one each of
-  `cast_possible_wrap`, `manual_let_else`, `implicit_hasher`, `if_not_else` and
-  `collapsible_else_if`. The tests that four of them need are in place.
+- **Next**: AWU 998 — `CODING.md`'s rule table together with
+  `scripts/audit/project.py`, `workspace.py`, `lint_filter.py` and `source.py`,
+  so that each rule names a check that exists. The first thing `workspace.py`
+  gets to check is the `[lints] workspace = true` AWU 997 just added to all 19
+  members, which nothing enforces today.
 - **Unresolved problems**: stage 8's `CompleteTask`, which no module owns; the
   release numbering in §5; the known flake in §4.
 
@@ -170,15 +172,22 @@ lands in the same unit as the script that checks it.
         `check_permissions` and `has_path_permission`, 4 on
         `resolve_and_verify_path`. Every mutation failed exactly the test that
         names it, and the tree was green again after each
-      - [ ] The 27 findings themselves, including the `manual_let_else` AWU 993
-        converted and then reverted in `resolve_and_verify_path`
+      - [x] 25 of the 27 findings. Two move out of this unit, each for a
+        stated reason — see the entries in section 4 for `implicit_hasher` and
+        for `handle_meta`. The `manual_let_else` AWU 993 converted and then
+        reverted is among the 25, landed this time on top of the 8 tests that
+        cover the function
 - [x] AWU 996: the `.rad` exemption removed from the permission gate, and
       ADR-0002. Taken out of order, ahead of the rest of AWU 995, because the
       tests had just shown it to be two live bypasses. Three tests changed
       direction rather than being deleted
-- [ ] AWU 997: `[workspace.lints]`, `[lints] workspace = true` in every member,
-      the 15 crate-level `#![deny(clippy::pedantic)]` attributes removed,
-      `rust-toolchain.toml`, `rustfmt.toml`, and ADR-0003
+- [x] AWU 997: `[workspace.lints.clippy]` with the five lints the tree already
+      satisfies, `[lints] workspace = true` in all 19 members,
+      `rust-toolchain.toml` pinning 1.97.1 with `wasm32-wasip2`,
+      `rust-version`, `rustfmt.toml`, and ADR-0003. Each of the five was shown
+      to fail the build when violated, with no `-W` flag, so the table is not
+      inert. The 15 crate-level `#![deny(clippy::pedantic)]` attributes stay —
+      see the `pedantic` entry in section 4
 - [ ] AWU 998: `CODING.md`'s rule table with `scripts/audit/project.py`,
       `workspace.py`, `lint_filter.py` and `source.py` — the rules and the
       checks that hold them, together
@@ -296,11 +305,11 @@ Each belongs to a rule AWU, recorded here so it is not discovered late.
   `check_permissions` and `has_path_permission` have 22 tests and
   `resolve_and_verify_path` 8, each with a mutation of the production code that
   makes it fail. What those tests pinned down is below.
-- **`check_permissions` recurses**, one level: `OpenProcess` rebuilds the
-  command as `SpawnBashProcess` and calls itself. Rule 15 bans recursion in
-  production code unless a comment above the `fn` states the bound, so that
-  AWU either states `// Bounded recursion: one level, OpenProcess to
-  SpawnBashProcess` or flattens it.
+- ~~**`check_permissions` recurses**, one level.~~ Closed by AWU 995's split:
+  the execution decision is `check_execution` now, and `SpawnBashProcess` and
+  `OpenProcess` share one match arm that calls it, so neither goes through the
+  other. Rule 15 has nothing to state here, and a `command.clone()` went with
+  the recursion.
 
 **The two permission bypasses AWU 995's tests found are closed** (AWU 996,
 ADR-0002). The `.rad` substring no longer exempts anything: it had made any path
@@ -324,6 +333,71 @@ undecided; it needs its own record.
 not name is permitted, and a new `RasRpcCommand` variant would be permitted the
 day it is added (`a_command_the_gate_does_not_name_is_permitted`). That is what
 Rule 7's ban on a wildcard arm over an enum is for.
+
+**Two of AWU 995's 27 findings move out of it.**
+
+- **`implicit_hasher` in `src/wasm/rpc.rs` waits for the `pedantic` unit, not
+  for AWU 997.** The honest form is `#[expect]` with a reason, because the
+  `HashMap` it names goes when Rule 6 lands and a generic hasher parameter would
+  outlive it. But `#[expect]` for a lint that is not enabled raises
+  `unfulfilled_lint_expectation`, which `-D warnings` fails. AWU 997's table
+  does not carry `pedantic`, and `src/wasm/rpc.rs` is in the root package, whose
+  library has no `pedantic` attribute, so the lint is still off there. The
+  attribute becomes available when `pedantic` moves into the table.
+- **`too_many_lines` on `handle_meta` needs tests first.**
+  `src/wasm/rpc_meta.rs`'s `handle_meta` is 178 lines dispatching 11
+  `RasRpcCommand` variants. Its companion file has three tests and all three
+  exercise the `active_llm_profile_json` helper, not `handle_meta`, so the
+  dispatch is uncovered. Splitting it would repeat AWU 993's mistake with
+  `resolve_and_verify_path` — reshaping a multi-branch decision with no check
+  that would catch a slip. It gets a unit of its own, tests first.
+  `check_permissions`, the other `too_many_lines`, is split inside AWU 995
+  because its 22 tests make the split verifiable.
+
+**`src/kernel/net.rs` and `src/wasm/imports_http.rs` carry the same timeout
+machinery twice over.** Both hold a connect-timeout block and a
+heartbeat-timeout block that are identical apart from the message text and
+`body.to_vec()` against `body.to_string()` — four near-copies of the same
+fourteen lines. PLANNING.md section 4 says no two mechanisms serve one purpose,
+so one of them should be the other's caller. Noticed while converting their
+`single_match_else` findings; not done there, because merging two timeout paths
+in async code with no test over either is its own unit.
+
+**What AWU 995's reshaping changed beyond the lint counts**, each verified by
+the 22 permission tests and a fresh set of mutations, because anchors that moved
+during a refactor make the old controls meaningless.
+
+- **`has_path_permission` stopped duplicating `canonicalize_path`.** Its pattern
+  branch held that function's 24-line body verbatim, variable name aside, while
+  the same function already resolved the target two lines above. One call
+  replaced it, and a pattern and a target can no longer be compared after
+  different treatment. `src/wasm/permissions.rs` went from 267 lines to 244 and
+  `check_permissions` from 127 to 48, with `check_execution` at 31,
+  `check_network` at 26 and `has_path_permission` at 24.
+- **`url_host` replaced two byte-indexing sites.** The host was cut out of a URL
+  with `&domain[..pos]` twice. A URL arrives from a module, so Rule 3's ban on
+  indexing untrusted input applies, and `split` says the same thing without an
+  index. `check_permissions` at 48 lines is still over `CODING.md`'s own 40-line
+  rule, which nothing enforces today.
+- **An exit code that does not fit is an error, not a wrapped number.**
+  `imports_resources_exec.rs` had `status.exit_code() as i32` on a `u32`. The
+  function already returns `Result<i32, String>`, so `i32::try_from` with a
+  message replaced the cast rather than a sentinel (Rule 21).
+- **Five signatures stopped taking ownership they did not use**, which cascaded
+  to two more a layer out once clippy could see the callers only borrowed. One
+  of them, `monitor_single_process_tick`, was given a cloned `String` every 50
+  ms by its polling loop.
+
+**Move `clippy::pedantic` into `[workspace.lints]`.** It is 15 crate attributes
+today and the table is the other mechanism, which `PLANNING.md` section 2 item 4
+forbids holding both of; ADR-0003 records the exception and this is the work that
+ends it. Denying `pedantic` in the table extends it to the four crates that never
+had it and to every test target, which reports **52 findings**: 24 in
+`templates/rust/src/lib.rs` (all `same_length_and_capacity`), 23 in test code
+across `tests/`, `crates/rad-sdk/tests/` and the companion files, and 9
+`too_many_lines` including `handle_meta`. Measured 2026-10-19 with
+`cargo clippy --workspace --all-targets -- -W clippy::pedantic`. Doing it also
+unblocks the `implicit_hasher` entry below.
 
 **Known flake, unresolved.** One `cargo test --workspace` run during AWU 963
 reported `122 passed / 1 failed`; cargo's fail-fast truncated the run, so 122 is

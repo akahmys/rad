@@ -132,18 +132,17 @@ async fn run_stream(
         .headers(req_headers)
         .body(body.to_vec())
         .send();
-    let response_res = match connect_wait {
-        Some(dur) => match tokio::time::timeout(dur, req_future).await {
-            Ok(res) => res,
-            Err(_) => {
-                let _ = tx.send(Err(format!(
-                    "Connection to {url} timed out after {}ms with no response",
-                    dur.as_millis()
-                )));
-                return;
-            }
-        },
-        None => req_future.await,
+    let response_res = if let Some(dur) = connect_wait {
+        let Ok(res) = tokio::time::timeout(dur, req_future).await else {
+            let _ = tx.send(Err(format!(
+                "Connection to {url} timed out after {}ms with no response",
+                dur.as_millis()
+            )));
+            return;
+        };
+        res
+    } else {
+        req_future.await
     };
 
     let response = match response_res {
@@ -174,18 +173,17 @@ async fn read_body(
 ) {
     let mut stream = response.bytes_stream();
     loop {
-        let next = match heartbeat {
-            Some(dur) => match tokio::time::timeout(dur, stream.next()).await {
-                Ok(item) => item,
-                Err(_) => {
-                    let _ = tx.send(Err(format!(
-                        "stream stalled: no data received for {}ms",
-                        dur.as_millis()
-                    )));
-                    return;
-                }
-            },
-            None => stream.next().await,
+        let next = if let Some(dur) = heartbeat {
+            let Ok(item) = tokio::time::timeout(dur, stream.next()).await else {
+                let _ = tx.send(Err(format!(
+                    "stream stalled: no data received for {}ms",
+                    dur.as_millis()
+                )));
+                return;
+            };
+            item
+        } else {
+            stream.next().await
         };
 
         match next {

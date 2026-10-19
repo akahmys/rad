@@ -27,11 +27,11 @@ pub fn handle_meta(cmd: &RasRpcCommand, ctx: &RpcContext<'_>) -> Result<serde_js
             Ok(serde_json::Value::Null)
         }
         RasRpcCommand::AskHumanApproval { prompt } => {
-            if !ctx.hitl_enabled {
-                Ok(serde_json::Value::Bool(true))
-            } else {
+            if ctx.hitl_enabled {
                 let approved = crate::wasm::rpc_process::ask_human_approval_internal(prompt)?;
                 Ok(serde_json::Value::Bool(approved))
+            } else {
+                Ok(serde_json::Value::Bool(true))
             }
         }
         RasRpcCommand::ReportTokenUsage {

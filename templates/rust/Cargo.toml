@@ -11,3 +11,5 @@ crate-type = ["cdylib"]
 # Required for WASM component bindings generation
 wit-bindgen = { workspace = true }
 
+[lints]
+workspace = true

@@ -123,12 +123,12 @@ impl ProcessManager {
     ) -> Result<RunningProcess, crate::error::UnifiedError> {
         use std::process::Command;
 
-        let (program, args) = argv
+        let (program, rest) = argv
             .split_first()
             .ok_or_else(|| crate::error::UnifiedError::l1("argv is empty", "Process"))?;
         let mut cmd = Command::new(crate::config::expand_tilde(program));
-        cmd.args(args);
-        self.finish_spawn(cmd, cwd, String::new(), program.clone(), args.join(" "))
+        cmd.args(rest);
+        self.finish_spawn(cmd, cwd, String::new(), program.clone(), rest.join(" "))
     }
 
     /// The half of spawning that is identical either way: stdio pipes, process

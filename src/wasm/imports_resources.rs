@@ -30,10 +30,11 @@ impl bindings::wit::HostStreamHandle for WasmState {
         self_: wasmtime::component::Resource<crate::wasm::HostStream>,
         max_bytes: u32,
     ) -> Result<Vec<u8>, String> {
+        use std::io::Read;
+
         if self.is_aborted() {
             return Err("Task aborted by user".to_string());
         }
-        use std::io::Read;
         let stream = self.table().get_mut(&self_).map_err(|e| e.to_string())?;
         match stream {
             crate::wasm::HostStream::File(file) => {
@@ -74,10 +75,11 @@ impl bindings::wit::HostStreamHandle for WasmState {
         self_: wasmtime::component::Resource<crate::wasm::HostStream>,
         data: Vec<u8>,
     ) -> Result<(), String> {
+        use std::io::Write;
+
         if self.is_aborted() {
             return Err("Task aborted by user".to_string());
         }
-        use std::io::Write;
         let stream = self.table().get_mut(&self_).map_err(|e| e.to_string())?;
         match stream {
             crate::wasm::HostStream::File(file) => match file.write_all(&data) {

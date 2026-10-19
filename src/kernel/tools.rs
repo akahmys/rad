@@ -44,19 +44,15 @@ fn tools_of(kernel: &KernelShared, module: &str) -> Option<Vec<Value>> {
             return Some(Vec::new());
         }
     };
-    match serde_json::from_str::<Value>(&reply) {
-        Ok(Value::Object(mut obj)) => match obj.remove("tools") {
-            Some(Value::Array(arr)) => Some(arr),
-            _ => {
-                crate::log_host!("[KERNEL] {method} returned no 'tools' array");
-                Some(Vec::new())
-            }
-        },
-        _ => {
-            crate::log_host!("[KERNEL] {method} returned a non-object reply");
-            Some(Vec::new())
-        }
-    }
+    let Ok(Value::Object(mut obj)) = serde_json::from_str::<Value>(&reply) else {
+        crate::log_host!("[KERNEL] {method} returned a non-object reply");
+        return Some(Vec::new());
+    };
+    let Some(Value::Array(arr)) = obj.remove("tools") else {
+        crate::log_host!("[KERNEL] {method} returned no 'tools' array");
+        return Some(Vec::new());
+    };
+    Some(arr)
 }
 
 /// Every tool offered by every loaded module, in module-registration order.

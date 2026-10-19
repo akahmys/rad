@@ -59,7 +59,7 @@ impl syscall::Host for KernelState {
         &mut self,
         argv: Vec<String>,
     ) -> Result<wasmtime::component::Resource<types::Process>, types::Error> {
-        super::proc::spawn(self, argv)
+        super::proc::spawn(self, &argv)
     }
 
     fn net_open(

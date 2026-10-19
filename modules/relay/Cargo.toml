@@ -22,3 +22,6 @@ wit-bindgen = { workspace = true }
 # once.
 [package.metadata.rad]
 ship = false
+
+[lints]
+workspace = true

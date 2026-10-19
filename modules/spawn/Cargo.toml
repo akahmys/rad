@@ -21,3 +21,6 @@ wit-bindgen = { workspace = true }
 # `~/.rad/wasm`.
 [package.metadata.rad]
 ship = false
+
+[lints]
+workspace = true

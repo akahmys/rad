@@ -20,3 +20,6 @@ wit-bindgen = { workspace = true }
 # A test fixture, not something a user installs.
 [package.metadata.rad]
 ship = false
+
+[lints]
+workspace = true

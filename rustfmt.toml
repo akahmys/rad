@@ -1,0 +1,7 @@
+# Pins the formatting the gate checks. Both values are rustfmt's own defaults
+# today, so this file reformats nothing; it exists so a future change to those
+# defaults cannot reformat the tree without a commit saying so.
+#
+# `use_small_heuristics = "Max"`, which project_template_rust sets, is
+# deliberately not adopted: it reformats 546 files here.
+max_width = 100

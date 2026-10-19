@@ -71,7 +71,7 @@ where
 
 pub fn spawn(
     state: &mut KernelState,
-    argv: Vec<String>,
+    argv: &[String],
 ) -> Result<Resource<types::Process>, types::Error> {
     let Some(shared) = state.shared.upgrade() else {
         return Err(err(503, "kernel is shutting down"));
@@ -115,7 +115,7 @@ pub fn spawn(
         // Rooted at the workspace, matching what the extension host does. A
         // module's child resolving a relative path has to land where the
         // extension's did.
-        .spawn_argv(&argv, Some(&shared.workspace))
+        .spawn_argv(argv, Some(&shared.workspace))
         .map_err(|e| err(500, format!("proc-spawn failed: {e}")))?;
     state
         .table()

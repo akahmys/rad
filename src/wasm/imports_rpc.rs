@@ -100,7 +100,7 @@ impl bindings::RadExtensionImports for WasmState {
         &mut self,
         command: String,
     ) -> Result<wasmtime::component::Resource<crate::wasm::HostExecution>, String> {
-        crate::wasm::imports_process::open_process(self, command)
+        crate::wasm::imports_process::open_process(self, &command)
     }
 
     fn execute_tool(
@@ -108,11 +108,11 @@ impl bindings::RadExtensionImports for WasmState {
         name: String,
         arguments: String,
     ) -> Result<wasmtime::component::Resource<crate::wasm::HostExecution>, String> {
-        crate::wasm::imports_tool::execute_tool(self, name, arguments)
+        crate::wasm::imports_tool::execute_tool(self, &name, &arguments)
     }
 
     fn execute_tool_text(&mut self, name: String, arguments: String) -> Result<String, String> {
-        crate::wasm::imports_tool::execute_tool_text(self, name, arguments)
+        crate::wasm::imports_tool::execute_tool_text(self, &name, &arguments)
     }
 
     fn open_http_stream(
@@ -141,22 +141,19 @@ pub(crate) fn resolve_and_verify_path(
         .canonicalize()
         .map_err(|e| format!("Failed to canonicalize workspace dir: {e}"))?;
 
-    let canonical_target = match absolute_target.canonicalize() {
-        Ok(p) => p,
-        Err(_) => {
-            if let Some(parent) = absolute_target.parent() {
-                let canonical_parent = parent
-                    .canonicalize()
-                    .map_err(|e| format!("Failed to resolve path: {e}"))?;
-                if !canonical_parent.starts_with(&canonical_workspace) {
-                    return Err("Access denied: path escapes sandbox".to_string());
-                }
-                if let Some(file_name) = absolute_target.file_name() {
-                    return Ok(canonical_parent.join(file_name));
-                }
+    let Ok(canonical_target) = absolute_target.canonicalize() else {
+        if let Some(parent) = absolute_target.parent() {
+            let canonical_parent = parent
+                .canonicalize()
+                .map_err(|e| format!("Failed to resolve path: {e}"))?;
+            if !canonical_parent.starts_with(&canonical_workspace) {
+                return Err("Access denied: path escapes sandbox".to_string());
             }
-            return Err("Failed to resolve target path".to_string());
+            if let Some(file_name) = absolute_target.file_name() {
+                return Ok(canonical_parent.join(file_name));
+            }
         }
+        return Err("Failed to resolve target path".to_string());
     };
 
     if canonical_target.starts_with(&canonical_workspace) {

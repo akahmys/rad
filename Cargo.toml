@@ -3,6 +3,22 @@ name = "rad"
 version = "0.8.0"
 edition = "2024"
 license = "MIT"
+# Held equal to rust-toolchain.toml's channel.
+rust-version = "1.97"
+
+# Every member inherits these with `[lints] workspace = true`. A member that does
+# not declare it escapes the table silently, which is why the audit will check
+# for it (AUDITING.md).
+#
+# These are the lints `rad` satisfies across every member and target today, so
+# the table lands clean. The rest of the rules in CODING.md each arrive with the
+# unit that makes the tree pass them (ROADMAP.md section 2).
+[workspace.lints.clippy]
+match_wildcard_for_single_variants = "deny" # a new enum variant must break the match
+cast_possible_wrap = "deny"                 # no cast that can turn a value negative
+cast_sign_loss = "deny"                     # no cast that can drop a sign
+float_cmp = "deny"                          # no == between floats
+dbg_macro = "deny"                          # no dbg! left in the tree
 
 [workspace.dependencies]
 serde = { version = "1.0", features = ["derive"] }
@@ -40,6 +56,9 @@ tree-sitter-rust = "0.20"
 
 [dev-dependencies]
 tempfile = "3.8"
+
+[lints]
+workspace = true
 
 [workspace]
 members = [

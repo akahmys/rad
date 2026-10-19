@@ -13,3 +13,6 @@ serde_json = { workspace = true }
 serde_bytes = { workspace = true }
 rad-models = { path = "../../models" }
 wit-bindgen = { workspace = true }
+
+[lints]
+workspace = true

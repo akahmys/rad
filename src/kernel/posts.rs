@@ -36,10 +36,10 @@ impl KernelShared {
     ///
     /// Returns each delivery's outcome, oldest first.
     pub fn drain_posts(&self) -> Vec<(Posted, Result<String, String>)> {
-        let mut delivered = Vec::new();
         // Bounded so a module posting to itself on every message cannot spin
         // here forever; the remainder stays queued for the next drain.
         const MAX_PER_DRAIN: usize = 1024;
+        let mut delivered = Vec::new();
         while delivered.len() < MAX_PER_DRAIN {
             let Some(posted) = self.post_queue.lock().pop_front() else {
                 break;

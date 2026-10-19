@@ -26,12 +26,12 @@ pub fn kill_process_group(pgid: Pid) -> Result<(), String> {
     use nix::sys::signal::{Signal, killpg};
     use nix::unistd::Pid as NixPid;
 
-    let pid = NixPid::from_raw(pgid.as_raw());
-    let _ = killpg(pid, Signal::SIGKILL);
+    let group = NixPid::from_raw(pgid.as_raw());
+    let _ = killpg(group, Signal::SIGKILL);
 
     let start = std::time::Instant::now();
     while start.elapsed() < std::time::Duration::from_millis(100) {
-        if killpg(pid, Signal::SIGTERM) == Err(nix::Error::ESRCH) {
+        if killpg(group, Signal::SIGTERM) == Err(nix::Error::ESRCH) {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(10));

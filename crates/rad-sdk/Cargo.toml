@@ -11,3 +11,6 @@ rad-abi = { path = "../rad-abi" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 wit-bindgen = { workspace = true }
+
+[lints]
+workspace = true

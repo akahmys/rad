@@ -24,7 +24,7 @@ impl std::io::Write for MutexWriteWrapper {
 
 pub(crate) fn open_process(
     state: &mut WasmState,
-    command: String,
+    command: &str,
 ) -> Result<wasmtime::component::Resource<HostExecution>, String> {
     use wasmtime_wasi::WasiView;
 
@@ -41,10 +41,10 @@ pub(crate) fn open_process(
                 format!("{expanded_first} {}", rest.join(" "))
             }
         } else {
-            command.clone()
+            command.to_string()
         }
     } else {
-        command.clone()
+        command.to_string()
     };
 
     let cmd = rad_models::RasRpcCommand::SpawnBashProcess {

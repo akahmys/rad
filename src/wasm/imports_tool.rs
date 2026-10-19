@@ -17,8 +17,8 @@ use crate::wasm::{HostExecution, WasmState};
 /// the module that provides tools.
 pub(crate) fn execute_tool_text(
     state: &mut WasmState,
-    name: String,
-    arguments: String,
+    name: &str,
+    arguments: &str,
 ) -> Result<String, String> {
     let kernel = state
         .orchestrator
@@ -26,7 +26,7 @@ pub(crate) fn execute_tool_text(
         .and_then(std::sync::Weak::upgrade)
         .and_then(|orch| orch.kernel.lock().clone());
     if let Some(kernel) = kernel
-        && let Some(result) = crate::kernel::tools::execute(&kernel, &name, &arguments)
+        && let Some(result) = crate::kernel::tools::execute(&kernel, name, arguments)
     {
         return result;
     }
@@ -65,8 +65,8 @@ fn drain_to_string(
 
 pub(crate) fn execute_tool(
     state: &mut WasmState,
-    name: String,
-    arguments: String,
+    name: &str,
+    arguments: &str,
 ) -> Result<wasmtime::component::Resource<HostExecution>, String> {
     execute_tool_unverified(state, name, arguments)
 }
@@ -76,8 +76,8 @@ pub(crate) fn execute_tool(
 /// `wit/rad.wit` still declares `execute-tool`.
 fn execute_tool_unverified(
     state: &mut WasmState,
-    name: String,
-    arguments: String,
+    name: &str,
+    arguments: &str,
 ) -> Result<wasmtime::component::Resource<HostExecution>, String> {
     use wasmtime_wasi::WasiView;
 
@@ -111,7 +111,7 @@ fn execute_tool_unverified(
                     t.get("function")
                         .and_then(|f| f.get("name"))
                         .and_then(|n| n.as_str())
-                        == Some(name.as_str())
+                        == Some(name)
                 });
                 if has_tool {
                     provider_opt = Some(runtime_arc.clone());
@@ -130,12 +130,12 @@ fn execute_tool_unverified(
 
     let provider_ref = &mut *provider;
     let ext_name = provider_ref.store.data().name.clone();
-    let provider_res = {
+    let handle = {
         let prov = provider_ref
             .tool_provider
             .as_ref()
             .ok_or_else(|| "Tool provider bindings missing".to_string())?;
-        prov.call_execute_tool(&mut provider_ref.store, &name, &arguments)
+        prov.call_execute_tool(&mut provider_ref.store, name, arguments)
             .map_err(|e| format_wasm_error(&ext_name, "execute_tool", &e))??
     };
 
@@ -143,7 +143,7 @@ fn execute_tool_unverified(
     let provider_state = provider.store.data_mut();
     let host_exec = provider_state
         .table()
-        .delete(provider_res)
+        .delete(handle)
         .map_err(|e| format!("Failed to extract resource from provider table: {e}"))?;
 
     // Push it into our (the caller/orchestrator) table

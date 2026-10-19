@@ -12,3 +12,6 @@ crate-type = ["cdylib"]
 rad-sdk = { path = "../../crates/rad-sdk" }
 serde = { workspace = true }
 wit-bindgen = { workspace = true }
+
+[lints]
+workspace = true
