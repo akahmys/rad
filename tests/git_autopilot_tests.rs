@@ -89,12 +89,20 @@ fn setup_autopilot_orchestrator(
     }];
     // The LLM transport is a kernel module as of AWU 969;
     // `Orchestrator::new` boots whatever `modules` declares.
-    config.modules = vec![rad::config::ModuleConfig {
-        name: "llm-openai".to_string(),
-        source: "target/wasm32-wasip2/debug/llm_openai_module.wasm".to_string(),
-        enabled: true,
-        config: serde_json::Value::Null,
-    }];
+    config.modules = vec![
+        rad::config::ModuleConfig {
+            name: "dag".to_string(),
+            source: "target/wasm32-wasip2/debug/dag_module.wasm".to_string(),
+            enabled: true,
+            config: serde_json::Value::Null,
+        },
+        rad::config::ModuleConfig {
+            name: "llm-openai".to_string(),
+            source: "target/wasm32-wasip2/debug/llm_openai_module.wasm".to_string(),
+            enabled: true,
+            config: serde_json::Value::Null,
+        },
+    ];
 
     let dag = Arc::new(Mutex::new(Dag::new()));
     // Create initial node to start task from

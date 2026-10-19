@@ -122,6 +122,24 @@ fn set_current(req: NodeReq) -> Result<OkRes, Error> {
     Ok(OkRes { ok: true })
 }
 
+#[derive(serde::Deserialize)]
+pub struct LoadReq {
+    pub dag: serde_json::Value,
+}
+
+/// Takes a whole graph, in the same shape `dag.get` returns.
+///
+/// Used once at boot, by `Orchestrator::new`, to hand over the session the host
+/// loaded from disk. Saving is part of `mutate`, so what arrives here is
+/// immediately durable under whichever session `dag.open` selected.
+fn load(req: LoadReq) -> Result<OkRes, Error> {
+    let LoadReq { dag } = req;
+    let parsed = serde_json::from_value(dag)
+        .map_err(|e| Error::invalid(format!("not a conversation graph: {e}")))?;
+    store::load(parsed).map_err(Error::io)?;
+    Ok(OkRes { ok: true })
+}
+
 /// The whole graph, in the shape `GetDag` returns and `kernel.dag` returns —
 /// the one every existing reader already parses.
 fn get(_req: GetReq) -> Result<serde_json::Value, Error> {
@@ -141,5 +159,6 @@ rad_sdk::module! {
         "dag.merge_nodes"   => merge_nodes,
         "dag.delete_node"   => delete_node,
         "dag.set_current"   => set_current,
+        "dag.load"          => load,
     }
 }

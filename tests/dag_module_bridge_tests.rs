@@ -8,6 +8,12 @@
 //!
 //! **The failure this exists to catch is divergence**: two copies of the
 //! conversation that stop agreeing, which no single-sided test can see.
+//!
+//! Three tests left in AWU 990 along with their subject: one checked the host's
+//! copy still matched after a mutation, one that the host stayed authoritative
+//! with no module loaded, and one that `conversation()` preferred the module
+//! over the cache. There is no host copy now, no "without the module", and
+//! nothing for `conversation()` to prefer *over*.
 use parking_lot::Mutex;
 use rad::config::{Config, CoreConfig, ModuleConfig};
 use rad::dag::Dag;
@@ -53,8 +59,7 @@ fn orchestrator(dir: &std::path::Path, with_module: bool) -> Arc<Orchestrator> {
 /// The same subsystem the extension host builds, wired to this orchestrator.
 fn subsystem(orch: &Arc<Orchestrator>) -> rad::dag::DagSubsystemImpl {
     rad::dag::DagSubsystemImpl {
-        dag: orch.dag.clone(),
-        kernel: orch.kernel.lock().clone(),
+        kernel: orch.kernel.lock().clone().expect("the kernel is loaded"),
     }
 }
 
@@ -79,48 +84,6 @@ fn a_mutation_through_the_host_reaches_the_module() {
     assert_eq!(
         from_module["nodes"][&id]["text"],
         "written through the host"
-    );
-}
-
-/// The readers that still hold the `Arc` do not know a module exists, so the
-/// copy has to be right whenever they look. This is the one that fails if the
-/// refresh after a mutation is ever dropped.
-#[test]
-fn the_hosts_copy_still_matches_after_a_mutation() {
-    let dir = tempfile::tempdir().unwrap();
-    let orch = orchestrator(dir.path(), true);
-    let dag = subsystem(&orch);
-
-    let id = dag.create_node("", "user").unwrap();
-    dag.set_node_text(&id, "both sides").unwrap();
-    let child = dag.create_node(&id, "assistant").unwrap();
-
-    let host = orch.dag.lock();
-    assert_eq!(
-        host.nodes.get(&id).map(|n| n.text.as_str()),
-        Some("both sides"),
-        "the host's copy went stale: {:?}",
-        host.nodes
-    );
-    assert_eq!(host.current_node_id.as_deref(), Some(child.as_str()));
-    assert_eq!(host.next_node_index, 2);
-}
-
-/// With no module the subsystem behaves exactly as it always did. Without this,
-/// the tests above would be equally consistent with the fallback being broken —
-/// and the fallback is what every host without a `dag` module runs.
-#[test]
-fn without_the_module_the_host_copy_is_still_authoritative() {
-    let dir = tempfile::tempdir().unwrap();
-    let orch = orchestrator(dir.path(), false);
-    let dag = subsystem(&orch);
-
-    let id = dag.create_node("", "user").unwrap();
-    dag.set_node_text(&id, "local only").unwrap();
-
-    assert_eq!(
-        orch.dag.lock().nodes.get(&id).map(|n| n.text.as_str()),
-        Some("local only")
     );
 }
 
@@ -315,40 +278,5 @@ fn compaction_merges_in_the_module() {
     assert_eq!(
         after.nodes.get(&merged_id).map(|n| n.text.as_str()),
         Some("[Compacted] both")
-    );
-}
-
-/// `conversation()` is the one read path, and it must show the module's graph
-/// rather than the host's cache. Asserted against a graph the cache has never
-/// seen: written straight to the module, with no host mutation to refresh it.
-#[test]
-fn conversation_reads_the_module_not_the_cache() {
-    let dir = tempfile::tempdir().unwrap();
-    let orch = orchestrator(dir.path(), true);
-
-    let id = orch
-        .kernel
-        .lock()
-        .as_ref()
-        .map(|k| {
-            k.call(
-                "host",
-                "dag",
-                "dag.create_node",
-                &serde_json::json!({ "node_type": "user" }).to_string(),
-            )
-        })
-        .expect("a module is loaded")
-        .expect("create should succeed");
-    let id: serde_json::Value = serde_json::from_str(&id).unwrap();
-    let id = id["id"].as_str().unwrap().to_string();
-
-    assert!(
-        orch.dag.lock().nodes.is_empty(),
-        "the cache should not have been refreshed by a direct module call"
-    );
-    assert!(
-        orch.conversation().nodes.contains_key(&id),
-        "conversation() returned the stale cache instead of the module's graph"
     );
 }

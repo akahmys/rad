@@ -17,6 +17,12 @@ fn minimal_orchestrator() -> Arc<Orchestrator> {
             log: temp.path().join("logs").to_string_lossy().to_string(),
             ..Default::default()
         },
+        modules: vec![crate::config::ModuleConfig {
+            name: "dag".to_string(),
+            source: "target/wasm32-wasip2/debug/dag_module.wasm".to_string(),
+            enabled: true,
+            config: serde_json::Value::Null,
+        }],
         ..Default::default()
     };
     let dag = Arc::new(Mutex::new(Dag::new()));
@@ -32,8 +38,12 @@ fn minimal_orchestrator() -> Arc<Orchestrator> {
     orch
 }
 
+/// Through the module, which owns the conversation from AWU 990 on.
 fn add_message(orch: &Arc<Orchestrator>, parent: &str, role: &str, text: &str) -> String {
-    let mut dag = orch.dag.lock();
+    use crate::subsystems::DagSubsystem as _;
+    let dag = crate::dag::DagSubsystemImpl {
+        kernel: orch.kernel.lock().clone().expect("the kernel is loaded"),
+    };
     let id = dag.create_node(parent, role).unwrap();
     dag.set_node_text(&id, text).unwrap();
     id
@@ -89,18 +99,18 @@ fn test_run_compact_merges_dropped_range_via_real_context_tools() {
         parent = id;
     }
 
-    let before_count = orch.dag.lock().nodes.len();
+    let before_count = orch.conversation().nodes.len();
     assert_eq!(before_count, ids.len());
 
     let msg = run_compact(&orch);
     assert!(msg.contains("Compacted"), "unexpected message: {msg}");
 
-    let after_count = orch.dag.lock().nodes.len();
+    let after_count = orch.conversation().nodes.len();
     assert!(
         after_count < before_count,
         "compaction should have reduced node count: {after_count} vs {before_count}"
     );
 
     // The goal must survive untouched.
-    assert!(orch.dag.lock().nodes.contains_key(&ids[0]));
+    assert!(orch.conversation().nodes.contains_key(&ids[0]));
 }

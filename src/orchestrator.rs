@@ -21,7 +21,6 @@ pub struct Orchestrator {
     config_path: Option<String>,
     sandbox: Arc<FsSandbox>,
     process_manager: Arc<ProcessManager>,
-    pub dag: Arc<Mutex<Dag>>,
     active_processes: Arc<Mutex<HashMap<String, RunningProcess>>>,
     pub session_id: Mutex<String>,
     pub(crate) wasm_runtime: Mutex<HashMap<String, Arc<Mutex<WasmRuntime>>>>,
@@ -83,6 +82,8 @@ impl Orchestrator {
     pub fn new(
         config: Config,
         session_id: String,
+        // The conversation to start from. Handed to `modules/dag` below rather
+        // than stored: the module owns it from AWU 990 on.
         dag: Arc<Mutex<Dag>>,
         config_path: Option<String>,
     ) -> Self {
@@ -101,6 +102,10 @@ impl Orchestrator {
         // copy: `kernel.dag` must answer with the live conversation, not a
         // snapshot taken at startup.
         *kernel.dag.lock() = Some(Arc::clone(&dag));
+        // Read once, here, and then let go of the caller's handle: the
+        // orchestrator keeps no conversation of its own since AWU 990.
+        let seed = dag.lock().clone();
+        drop(dag);
         // The module owns the graph when one is loaded, so it has to be told
         // which session it is holding. Same file the host reads, so both agree
         // at boot and diverge only if one of them stops going through the
@@ -116,6 +121,19 @@ impl Orchestrator {
             if let Err(e) = kernel.call("host", "dag", "dag.open", &payload) {
                 eprintln!("\x1b[33mWarning: dag module could not open the session: {e}\x1b[0m");
             }
+            // Hand over the conversation the caller loaded. `startup.rs` reads
+            // the session file before a kernel exists, and tests build one in
+            // memory — without this the module would start from whatever
+            // `dag.open` found, and a seeded conversation would vanish.
+            //
+            // Only when there is something to hand over: an empty seed must not
+            // wipe a session `dag.open` just read off disk.
+            if !seed.nodes.is_empty()
+                && let Ok(payload) = serde_json::to_string(&serde_json::json!({ "dag": seed }))
+                && let Err(e) = kernel.call("host", "dag", "dag.load", &payload)
+            {
+                eprintln!("\x1b[33mWarning: dag module could not take the session: {e}\x1b[0m");
+            }
         }
         // After boot, because `boot` builds the kernel before any module can
         // ask. Handing it the same `Arc` the orchestrator holds rather than a
@@ -127,7 +145,6 @@ impl Orchestrator {
             config_path,
             sandbox,
             process_manager,
-            dag,
             active_processes,
             session_id: Mutex::new(session_id),
             wasm_runtime: Mutex::new(HashMap::new()),
@@ -159,7 +176,10 @@ impl Orchestrator {
         {
             return dag;
         }
-        self.dag.lock().clone()
+        // No module, or one that cannot answer. There is no host copy to fall
+        // back to since AWU 990, so this is an empty conversation and the
+        // caller sees an empty `/tree` rather than a stale one.
+        crate::dag::Dag::default()
     }
 
     /// Runs one operation on the `dag` module, if one is loaded.
@@ -196,32 +216,22 @@ impl Orchestrator {
     ///
     /// Returns error if saving session fails.
     pub fn reset_session(&self) -> Result<String, String> {
-        let old_id = self.session_id.lock().clone();
-        let config_guard = self.config.lock();
-        let workspace = &config_guard.core.workspace;
-
-        // Save the session that is ending before anything is cleared.
-        crate::session::save_session(workspace, &old_id, &self.dag.lock())?;
-
+        // The session that is ending needs no archiving step: `modules/dag`
+        // saves on every mutation, so it is already on disk. There was one, and
+        // AWU 990 had to remove it — once the host's copy stopped being written
+        // the "archive" call was saving an empty graph over the real one.
         let new_id = new_session_id();
         self.session_id.lock().clone_from(&new_id);
-        *self.dag.lock() = crate::dag::Dag::new();
-        // The module owns the graph when one is loaded, so clearing the host's
-        // copy alone leaves it holding the old conversation — which the next
-        // mutation copies straight back over the cache. Opening the new session
-        // does both halves: the module loads an empty graph *and* starts
-        // writing to the new file. A separate "clear" step is worse than
-        // useless here — it saves through the still-open handle, overwriting
-        // the session that was just archived, which
+        // Opening the new session does both halves: the module loads an empty
+        // graph *and* starts writing to the new file. A separate "clear" step
+        // is worse than useless — it saves through the still-open handle,
+        // overwriting the session just archived, which
         // `after_a_reset_the_module_writes_to_the_new_session_not_the_old_one`
-        // caught.
+        // caught when it was tried.
         self.on_dag_module(
             "dag.open",
             &serde_json::json!({ "session_id": new_id.clone() }),
         );
-
-        // And save the empty one, so the new id exists on disk immediately.
-        crate::session::save_session(workspace, &new_id, &self.dag.lock())?;
 
         self.discard_session_state();
         Ok(new_id)
@@ -302,7 +312,6 @@ impl Orchestrator {
         }
 
         self.sandbox.checkout_snapshot(node_id)?;
-        self.dag.lock().current_node_id = Some(node_id.to_string());
         // Same reason as `reset_session`: the module still points at the old
         // tip otherwise, and the next turn parents off it and undoes the
         // rollback a turn later, where it looks like nothing to do with this.

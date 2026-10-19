@@ -72,6 +72,12 @@ fn test_command_execution() {
             verification_command: None,
             ..Default::default()
         },
+        modules: vec![rad::config::ModuleConfig {
+            name: "dag".to_string(),
+            source: "target/wasm32-wasip2/debug/dag_module.wasm".to_string(),
+            enabled: true,
+            config: serde_json::Value::Null,
+        }],
         ..Default::default()
     };
 
@@ -93,12 +99,22 @@ fn test_command_execution() {
         panic!("Expected StatusInfo");
     }
 
-    // 2. Add nodes and test Session Command again
+    // 2. Add nodes and test Session Command again.
+    //
+    // Through the module: it owns the conversation from AWU 990 on, and these
+    // land after `Orchestrator::new` has already handed over its seed.
     {
-        let mut dag_guard = dag.lock();
-        let n0 = dag_guard.create_node("", "user").unwrap();
-        dag_guard.set_node_text(&n0, "Hello").unwrap();
-        let _n1 = dag_guard.create_node(&n0, "assistant").unwrap();
+        use rad::subsystems::DagSubsystem as _;
+        let dag = rad::dag::DagSubsystemImpl {
+            kernel: orchestrator
+                .kernel
+                .lock()
+                .clone()
+                .expect("the kernel is loaded"),
+        };
+        let n0 = dag.create_node("", "user").unwrap();
+        dag.set_node_text(&n0, "Hello").unwrap();
+        let _n1 = dag.create_node(&n0, "assistant").unwrap();
     }
 
     let res = CommandManager::execute(&parsed("session", ""), &orchestrator);
@@ -144,8 +160,10 @@ fn test_command_execution() {
     let res = CommandManager::execute(&parsed("rollback", "node_0"), &orchestrator);
     match res {
         CommandResult::Continue => {
-            let dag_guard = dag.lock();
-            assert_eq!(dag_guard.current_node_id.as_deref(), Some("node_0"));
+            assert_eq!(
+                orchestrator.conversation().current_node_id.as_deref(),
+                Some("node_0")
+            );
         }
         _ => panic!("Expected CommandResult::Continue"),
     }
@@ -155,8 +173,10 @@ fn test_command_execution() {
     match res {
         CommandResult::Continue => {
             // current node should still be node_0
-            let dag_guard = dag.lock();
-            assert_eq!(dag_guard.current_node_id.as_deref(), Some("node_0"));
+            assert_eq!(
+                orchestrator.conversation().current_node_id.as_deref(),
+                Some("node_0")
+            );
         }
         _ => panic!("Expected CommandResult::Continue"),
     }
@@ -179,8 +199,7 @@ fn test_command_execution() {
             let final_id = orchestrator.session_id.lock().clone();
             assert_ne!(final_id, "test_session");
             // Verify DAG was cleared
-            let dag_guard = orchestrator.dag.lock();
-            assert_eq!(dag_guard.nodes.len(), 0);
+            assert_eq!(orchestrator.conversation().nodes.len(), 0);
         }
         _ => panic!("Expected CommandResult::StatusInfo"),
     }

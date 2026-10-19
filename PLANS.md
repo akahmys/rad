@@ -73,10 +73,14 @@
 
 ### 📍 Where this is
 
-**Stage 9 is in progress**, with one unit left. Stage 8 is **paused, not
-finished** — three of `rad-orchestrator`'s files cannot move until stage 9
-takes the DAG and the terminal, which is a dependency running the opposite way
-from §9.3's ordering.
+**Stage 9's moves are done** (AWU 985-990): the DAG and the terminal's output
+half are modules, and the host owns no conversation at all. What remains of the
+stage is tidying the Core down to a kernel — see the "Next" section.
+
+Stage 8 is **paused but no longer blocked.** Three of `rad-orchestrator`'s
+files were waiting on the DAG and the terminal, a dependency running the
+opposite way from §9.3's ordering (AWU 983 measured it); both are modules now,
+so they can move.
 
 Current shape: **1 extension** (`rad-orchestrator`) + **8 modules** (`context`,
 `skills`, `mcp`, `llm-openai`, `policy`, `agent-loop`, `dag`, `ui`).
@@ -129,32 +133,41 @@ lock-order hazard, and there was no `post` target until `agent-loop` existed.
 | 987 | `d805ba0` | feat(modules): ui — the terminal's output half |
 | 988 | `2aba526` | fix(dag): route rollback and session reset through the module |
 | 989 | `d5e21ee` | refactor: one read path and one write path for the conversation |
+| 990 | `PENDING` | refactor: the conversation lives only in modules/dag |
 
 Decision (A) and its reasoning now live in `ARCHITECTURE-NEXT.md` §9.3, and the
 lock-order invariant they rest on in §3.6.9 — both are design, not history.
 
-### 🔜 Next: AWU 990 — make the `dag` module required
+### 🔜 Next: finish stage 9
 
-Delete `Orchestrator::dag` and `DagSubsystemImpl::dag`, the last two copies of
-the conversation the host keeps. AWU 989 already routed every host reader and
-writer through `Orchestrator::conversation()` or the module, so what is left is
-the deletion itself and its blast radius:
+AWU 990 landed, so the host owns no conversation at all: `Orchestrator::dag`
+and `DagSubsystemImpl::dag` are gone and a `dag` module is required, with no
+fallback. What is left of §9.3's "the Core that remains is the kernel":
 
-- **25 `Orchestrator::new` call sites** and **9 `DagSubsystemImpl` sites**
-- 19 test files touch the DAG; each will need the module in its config, which
-  couples them to the `wasm32-wasip2` build
-- `models/src/dag.rs` stays — the module depends on it (AWU 988's dedup), so it
-  is shared, not duplicated
+- **`src/dag.rs` is a door now, not a store** — ~110 lines of dispatch. It
+  could fold into `src/kernel/` once nothing in `src/wasm/` needs it.
+- **`src/session.rs`** stays for `load_session` (used by `startup.rs`, which
+  runs before a kernel exists) and `prune_sessions`. The module writes the
+  file; the host reads it at boot and tidies old ones.
+- **`src/terminal.rs`** keeps its state machine as the fallback for a rad with
+  no `ui` module. Unlike `dag`, `ui` is *not* required: the REPL's input half
+  cannot move until §3.6.1's async lands, so the module is half of `ui-repl`
+  and the host is the other half.
+- **Stage 8's three files** can now move — the terminal and DAG they needed are
+  both modules. That is the dependency AWU 983 measured running backwards
+  against §9.3's ordering, and it is resolved.
 
-Do it in steps that each leave the suite green, not as one scripted edit: the
-regex-breaks-a-neighbouring-block accident happened three times in stages 3, 5
-and 6, and the rule since is that a bulk edit carries asserts for what it removed.
+What AWU 990 cost, recorded because the next bulk change will want the number:
+19 test files name the `dag` module in their config now, which couples them to
+the `wasm32-wasip2` build. That was the known price of making the module
+required, and it was taken knowingly.
 
 ### ⚠️ Still open
 
 - **Stage 8's three files** (`orchestrator.rs`, `runner/done.rs`,
   `reasoning.rs`) need `WriteStdout` ×22, DAG writes ×10 and `CompleteTask` ×5.
-  The terminal half now exists (`modules/ui`); the DAG half lands with AWU 990.
+  The first two are modules as of AWU 987 and 990, so what is still missing is
+  `CompleteTask` — task lifecycle, which no module owns yet.
 - **`ext/rad-orchestrator` has two `unsafe` blocks** in
   `orchestrator/reasoning.rs`. `modules/` has none.
 - **`execute_tool` and `execute_tool_unverified`** (`src/wasm/imports_tool.rs`)

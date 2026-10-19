@@ -138,7 +138,13 @@ fn config_for(dir: &std::path::Path, with_agent_loop: bool) -> rad::config::Conf
             config: HashMap::new(),
         }],
         modules: {
-            let mut m = vec![module("llm-openai", "llm_openai_module")];
+            // `dag` owns the conversation from AWU 990 on, so a turn cannot run
+            // without it — and it is loaded either way, so the comparison below
+            // still differs only in `agent-loop`.
+            let mut m = vec![
+                module("dag", "dag_module"),
+                module("llm-openai", "llm_openai_module"),
+            ];
             if with_agent_loop {
                 m.push(module("agent-loop", "agent_loop_module"));
             }

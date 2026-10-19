@@ -121,10 +121,12 @@ impl Orchestrator {
         event_tx: &Sender<RasCoreEvent>,
         settings: &RuntimeSettings,
     ) -> Result<WasmRuntime, String> {
-        let dag_subsystem = Arc::new(crate::dag::DagSubsystemImpl {
-            dag: self.dag.clone(),
-            kernel: self.kernel.lock().clone(),
-        });
+        let Some(kernel) = self.kernel.lock().clone() else {
+            return Err("the kernel is not running; the conversation lives in \
+                        `modules/dag` and cannot be reached without it"
+                .to_string());
+        };
+        let dag_subsystem = Arc::new(crate::dag::DagSubsystemImpl { kernel });
         WasmRuntime::new(
             ext.name.clone(),
             wasm_path,

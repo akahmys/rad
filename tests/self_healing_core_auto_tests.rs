@@ -117,6 +117,12 @@ fn test_core_auto_self_healing_integration() {
     // `modules` declares, so there is nothing to wire up here.
     config.modules = vec![
         rad::config::ModuleConfig {
+            name: "dag".to_string(),
+            source: "target/wasm32-wasip2/debug/dag_module.wasm".to_string(),
+            enabled: true,
+            config: serde_json::Value::Null,
+        },
+        rad::config::ModuleConfig {
             name: "mcp".to_string(),
             source: "target/wasm32-wasip2/debug/mcp_module.wasm".to_string(),
             enabled: true,
@@ -174,6 +180,10 @@ fn test_core_auto_self_healing_integration() {
         "task did not finish within the wait budget; assertions below would \
          report a half-completed run as a logic failure"
     );
+    // The conversation lives in `modules/dag` from AWU 990 on, so the
+    // `Arc` this test holds is no longer written by anything. Take the
+    // snapshot the assertions below read, once, now that the run is over.
+    *dag.lock() = orchestrator.conversation();
 
     assert!(completed, "Core auto recovery task did not finish in time");
 

@@ -54,9 +54,10 @@ fn setup_runtime(
     let network = Arc::new(MockNetwork);
 
     let wasm_path = "target/wasm32-wasip2/debug/rad_orchestrator.wasm";
+    // This suite drives `GetRepoMap`, never a DAG operation, but the subsystem
+    // is a constructor argument — so it gets a real one rather than a stub.
     let dag_subsystem = Arc::new(rad::dag::DagSubsystemImpl {
-        dag: dag.clone(),
-        kernel: None,
+        kernel: dag_kernel(workspace),
     });
     let (event_tx, event_rx) = std::sync::mpsc::channel();
 
@@ -144,4 +145,39 @@ fn test_dag_node_semantic_references() {
         let node = dag.nodes.get(&n0).unwrap();
         assert_eq!(node.semantic_references, Some(mock_refs));
     }
+}
+
+/// A kernel holding `modules/dag`. `DagSubsystemImpl` requires one from AWU 990
+/// on — the module owns the conversation and the host keeps no copy.
+fn dag_kernel(workspace: &std::path::Path) -> std::sync::Arc<rad::kernel::KernelShared> {
+    let shared = rad::kernel::KernelShared::with_workspace(workspace);
+    let mut path = std::path::PathBuf::from("target/wasm32-wasip2/debug/dag_module.wasm");
+    if !path.exists() {
+        path = std::path::PathBuf::from("target/wasm32-wasip2/release/dag_module.wasm");
+    }
+    let rt = rad::kernel::ModuleRuntime::load(
+        "dag",
+        &path,
+        &shared.engine,
+        std::sync::Arc::downgrade(&shared),
+    )
+    .unwrap_or_else(|e| panic!("dag module should load: {e}"));
+    shared
+        .registry
+        .lock()
+        .register(rt.manifest.clone())
+        .unwrap();
+    shared
+        .modules
+        .lock()
+        .insert("dag".to_string(), std::sync::Arc::new(Mutex::new(rt)));
+    shared
+        .call(
+            "test",
+            "dag",
+            "dag.open",
+            &serde_json::json!({ "session_id": "test" }).to_string(),
+        )
+        .expect("dag.open should succeed");
+    shared
 }

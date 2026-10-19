@@ -188,17 +188,14 @@ fn persist_compaction(
     let summary_text = format!("[Compacted summary] {summary}");
     let mut merged_count = 0usize;
     for run in &mergeable_runs {
-        // Through the module when one is loaded: merging in the host's copy
-        // alone would be undone by the next refresh, the same way AWU 988's
-        // rollback was.
+        // Only through the module: it owns the conversation, and there is no
+        // host copy to merge in instead.
         let payload = serde_json::json!({ "node_ids": run, "summary_text": summary_text });
         let outcome = match orchestrator.try_dag_module("dag.merge_nodes", &payload) {
             Some(reply) => reply.map(|_| ()),
-            None => orchestrator
-                .dag
-                .lock()
-                .merge_nodes(run, &summary_text)
-                .map(|_| ()),
+            None => {
+                Err("no `dag` module is loaded, so there is no conversation to compact".to_string())
+            }
         };
         match outcome {
             Ok(()) => merged_count += run.len(),

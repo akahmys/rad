@@ -1,5 +1,4 @@
 use rad::config::{ExecutionConfig, PermissionConfig};
-use rad::dag::Dag;
 use rad::fs::FsSandbox;
 use rad::ipc::RasRpcCommand;
 use rad::process::{ProcessManager, RunningProcess};
@@ -35,13 +34,11 @@ fn setup_test_context(perms: PermissionConfig) -> TestContext {
         perms.fs_write_allow.clone(),
     ));
     let process_manager = Arc::new(ProcessManager::new());
-    let dag = Arc::new(Mutex::new(Dag::new()));
     let active_processes = Arc::new(Mutex::new(HashMap::new()));
 
     let wasm_path = "target/wasm32-wasip2/debug/rad_orchestrator.wasm";
     let dag_subsystem = Arc::new(rad::dag::DagSubsystemImpl {
-        dag: dag.clone(),
-        kernel: None,
+        kernel: dag_kernel(&workspace),
     });
     let network_subsystem = Arc::new(rad::http::HttpManager);
     let (event_tx, _event_rx) = std::sync::mpsc::channel();
@@ -230,4 +227,43 @@ fn verify_cleanup_flow(mut ctx: TestContext) {
         kill_res.is_err(),
         "Process group {sleep_pgid} was not killed"
     );
+}
+
+/// A kernel holding `modules/dag`, in its own workspace.
+///
+/// The subsystem takes one from AWU 990 on: the module owns the conversation
+/// and the host keeps no copy, so a test that drives `CreateNode` or `GetDag`
+/// needs a real one. Its own workspace because the module writes its session
+/// file relative to whatever the kernel preopens.
+fn dag_kernel(workspace: &std::path::Path) -> std::sync::Arc<rad::kernel::KernelShared> {
+    let shared = rad::kernel::KernelShared::with_workspace(workspace);
+    let mut path = std::path::PathBuf::from("target/wasm32-wasip2/debug/dag_module.wasm");
+    if !path.exists() {
+        path = std::path::PathBuf::from("target/wasm32-wasip2/release/dag_module.wasm");
+    }
+    let rt = rad::kernel::ModuleRuntime::load(
+        "dag",
+        &path,
+        &shared.engine,
+        std::sync::Arc::downgrade(&shared),
+    )
+    .unwrap_or_else(|e| panic!("dag module should load: {e}"));
+    shared
+        .registry
+        .lock()
+        .register(rt.manifest.clone())
+        .unwrap();
+    shared
+        .modules
+        .lock()
+        .insert("dag".to_string(), std::sync::Arc::new(Mutex::new(rt)));
+    shared
+        .call(
+            "test",
+            "dag",
+            "dag.open",
+            &serde_json::json!({ "session_id": "test" }).to_string(),
+        )
+        .expect("dag.open should succeed");
+    shared
 }

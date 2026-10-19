@@ -126,6 +126,12 @@ fn a_skill_runs_end_to_end_with_no_tool_provider_extension() {
         config: HashMap::new(),
     }];
     config.modules = vec![
+        rad::config::ModuleConfig {
+            name: "dag".to_string(),
+            source: "target/wasm32-wasip2/debug/dag_module.wasm".to_string(),
+            enabled: true,
+            config: serde_json::Value::Null,
+        },
         ModuleConfig {
             name: "skills".to_string(),
             source: "target/wasm32-wasip2/debug/skills_module.wasm".to_string(),
@@ -187,7 +193,10 @@ fn a_skill_runs_end_to_end_with_no_tool_provider_extension() {
          report a half-completed run as a logic failure"
     );
 
-    let dag_guard = dag.lock();
+    // The conversation lives in `modules/dag` from AWU 990 on, so the `Arc`
+    // this test seeded is no longer written by the turn. Read what the module
+    // holds, now that the run is over.
+    let dag_guard = orchestrator.conversation();
     let found = dag_guard
         .nodes
         .values()

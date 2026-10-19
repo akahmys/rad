@@ -82,6 +82,19 @@ pub(crate) fn mutate<T>(f: impl FnOnce(&mut Dag) -> Result<T, String>) -> Result
     })
 }
 
+/// Replaces the graph wholesale, and saves.
+///
+/// How a conversation the *host* loaded gets in here. `startup.rs` reads the
+/// session file before the kernel exists, and tests build a graph in memory and
+/// hand it to `Orchestrator::new`; without this there is no way for either to
+/// reach the module, and the conversation would silently start empty.
+pub(crate) fn load(dag: Dag) -> Result<(), String> {
+    mutate(|slot| {
+        *slot = dag;
+        Ok(())
+    })
+}
+
 /// Reads the graph without touching disk.
 pub(crate) fn read<T>(f: impl FnOnce(&Dag) -> T) -> Result<T, String> {
     STATE.with_borrow(|slot| {

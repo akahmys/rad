@@ -38,6 +38,14 @@ fn test_async_task_cancellation_on_rollback() {
         verification_command: None,
         ..Default::default()
     };
+    // The conversation lives in `modules/dag` from AWU 990 on, and `rollback`
+    // asks it whether the node exists.
+    config.modules = vec![rad::config::ModuleConfig {
+        name: "dag".to_string(),
+        source: "target/wasm32-wasip2/debug/dag_module.wasm".to_string(),
+        enabled: true,
+        config: serde_json::Value::Null,
+    }];
     let wasm_path = "target/wasm32-wasip2/debug/rad_orchestrator.wasm";
     let ext_config = rad::config::ExtensionConfig {
         name: "rad-orchestrator".to_string(),

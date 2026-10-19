@@ -105,12 +105,20 @@ fn a_real_base_url_config_serves_the_first_task_after_eager_load() {
             permissions: Some(perms),
             config: HashMap::new(),
         }],
-        modules: vec![rad::config::ModuleConfig {
-            name: "llm-openai".to_string(),
-            source: "target/wasm32-wasip2/debug/llm_openai_module.wasm".to_string(),
-            enabled: true,
-            config: serde_json::Value::Null,
-        }],
+        modules: vec![
+            rad::config::ModuleConfig {
+                name: "dag".to_string(),
+                source: "target/wasm32-wasip2/debug/dag_module.wasm".to_string(),
+                enabled: true,
+                config: serde_json::Value::Null,
+            },
+            rad::config::ModuleConfig {
+                name: "llm-openai".to_string(),
+                source: "target/wasm32-wasip2/debug/llm_openai_module.wasm".to_string(),
+                enabled: true,
+                config: serde_json::Value::Null,
+            },
+        ],
         ..Default::default()
     };
 
@@ -156,6 +164,10 @@ fn a_real_base_url_config_serves_the_first_task_after_eager_load() {
         "task did not finish within the wait budget; assertions below would \
          report a half-completed run as a logic failure"
     );
+    // The conversation lives in `modules/dag` from AWU 990 on, so the
+    // `Arc` this test holds is no longer written by anything. Take the
+    // snapshot the assertions below read, once, now that the run is over.
+    *dag.lock() = orchestrator.conversation();
     assert!(completed, "Task timed out");
 
     let dag_guard = dag.lock();
