@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Checks on the workspace manifests (CODING.md Rules 11, 19 and L1).
+
+1. Every member sits in a directory `MEMBER_DIRS` allows, so a new crate cannot
+   join the build from anywhere.
+2. Every member declares `[lints] workspace = true`. Without it a crate escapes
+   every lint in `[workspace.lints]` and nothing else notices — the trap
+   `AUDITING.md` names.
+3. Dependencies point only down the layer order, in every dependency kind. A
+   member missing from the order fails, so a new crate is placed before it is
+   built. A `DETACHED` member may neither depend on a member nor be depended on.
+4. `rust-version` agrees with the channel `rust-toolchain.toml` pins, so the
+   version the gate runs on is the version the manifest claims.
+5. No cargo configuration sets `rustflags` beyond `ALLOWED_RUSTFLAGS`, since
+   `rustflags` can switch any lint off without a trace in the code.
+
+Not checked, because the tree does not pass them yet; both are in ROADMAP.md
+section 4 with their counts: every dependency declared once in
+`[workspace.dependencies]` (22 external ones are not), and one version for the
+whole workspace (there is no `[workspace.package]` to inherit from).
+"""
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from project import ALLOWED_RUSTFLAGS, DETACHED, LAYERS, MEMBER_DIRS
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+LINTS = re.compile(r"^\[lints\]\s*\nworkspace\s*=\s*true\s*$", re.MULTILINE)
+CHANNEL = re.compile(r'^channel\s*=\s*"([0-9.]+)"', re.MULTILINE)
+RUST_VERSION = re.compile(r'^rust-version\s*=\s*"([0-9.]+)"', re.MULTILINE)
+
+
+def metadata() -> dict:
+    out = subprocess.run(
+        ["cargo", "metadata", "--format-version", "1", "--no-deps"],
+        cwd=ROOT, capture_output=True, text=True, check=True,
+    )
+    return json.loads(out.stdout)
+
+
+def check_package(pkg: dict) -> list[str]:
+    out = []
+    name = pkg["name"]
+    directory = Path(pkg["manifest_path"]).parent.relative_to(ROOT)
+    top = "." if directory == Path(".") else directory.parts[0]
+    if top not in MEMBER_DIRS:
+        out.append(f"  {name}: member at {directory} is outside {MEMBER_DIRS} (L1)")
+
+    # The system python may predate tomllib, so the section is matched as text.
+    text = Path(pkg["manifest_path"]).read_text()
+    if not LINTS.search(text) or re.search(r"^\[lints\.", text, re.MULTILINE):
+        out.append(f"  {name}: does not declare `[lints] workspace = true`")
+
+    if name in DETACHED:
+        for dep in pkg["dependencies"]:
+            if dep["name"] in LAYERS or dep["name"] in DETACHED:
+                out.append(f"  {name} -> {dep['name']}: a detached member depends on a member (Rule 11)")
+        return out
+
+    if name not in LAYERS:
+        out.append(f"  {name}: not in the layer order in project.py (Rule 11)")
+        return out
+    rank = LAYERS.index(name)
+    for dep in pkg["dependencies"]:
+        target, kind = dep["name"], dep["kind"] or "normal"
+        if target in DETACHED:
+            out.append(f"  {name} -> {target} ({kind}): nothing depends on a detached member (Rule 11)")
+        elif target in LAYERS and LAYERS.index(target) >= rank:
+            out.append(f"  {name} -> {target} ({kind}): points up the layer order (Rule 11)")
+    return out
+
+
+def toolchain() -> list[str]:
+    pin = CHANNEL.search((ROOT / "rust-toolchain.toml").read_text())
+    stated = RUST_VERSION.search((ROOT / "Cargo.toml").read_text())
+    if not pin:
+        return ["  rust-toolchain.toml states no channel"]
+    if not stated:
+        return ["  Cargo.toml states no rust-version"]
+    if not pin.group(1).startswith(stated.group(1)):
+        return [
+            f"  rust-version {stated.group(1)} and the pinned channel "
+            f"{pin.group(1)} disagree"
+        ]
+    return []
+
+
+def cargo_config() -> list[str]:
+    """Every `rustflags` in a cargo configuration, against `ALLOWED_RUSTFLAGS`.
+
+    Walked line by line rather than matched with one pattern: a `rustflags`
+    line looks the same inside `[target.<triple>]`, where one entry is allowed,
+    and at the top level, where it applies to every target. The first version
+    of this check flagged the allowed entry because the pattern could not tell
+    the two apart.
+    """
+    out = []
+    for path in [ROOT / ".cargo" / "config", ROOT / ".cargo" / "config.toml"]:
+        if not path.is_file():
+            continue
+        where = path.relative_to(ROOT)
+        section = None
+        for number, line in enumerate(path.read_text().split("\n"), 1):
+            stripped = line.split("#")[0].strip()
+            if stripped.startswith("["):
+                section = stripped.strip("[]")
+                continue
+            if not re.match(r"rustflags\s*=", stripped):
+                continue
+            value = stripped.split("=", 1)[1].strip()
+            if section is None or not section.startswith("target."):
+                out.append(f"  {where}:{number} sets rustflags for every target (Rule 19)")
+                continue
+            target = section.split(".", 1)[1]
+            allowed = ALLOWED_RUSTFLAGS.get(target)
+            if allowed is None:
+                out.append(f"  {where}:{number} sets rustflags for {target}, which allows none (Rule 19)")
+            else:
+                try:
+                    parsed = json.loads(value)
+                except json.JSONDecodeError:
+                    out.append(f"  {where}:{number} rustflags is not a list this check can read")
+                    continue
+                if parsed != allowed:
+                    out.append(
+                        f"  {where}:{number} sets rustflags {value} for {target}, "
+                        f"not the allowed {json.dumps(allowed)} (Rule 19)"
+                    )
+    return out
+
+
+def main() -> int:
+    failures = toolchain() + cargo_config()
+    for pkg in metadata()["packages"]:
+        failures += check_package(pkg)
+    if failures:
+        print("\n".join(failures))
+        return 1
+    print("  PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

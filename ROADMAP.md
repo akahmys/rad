@@ -11,7 +11,7 @@ implemented. Completed phases and the AWU index are in
 Overwritten at the end of every unit of work (PLANNING.md §1). It is a snapshot,
 not a log; history is in git.
 
-- **Done**: Phase 74 AWU 991–997. The plan state is this file, `AGENTS.md` and
+- **Done**: Phase 74 AWU 991–998. The plan state is this file, `AGENTS.md` and
   `PLANNING.md` are rebuilt around the hierarchy of truth, the four crates that
   escaped `clippy::pedantic` are down from 85 findings to 2 (both parked with a
   reason), the path-and-permission boundary has 30 tests where it had none, the
@@ -20,11 +20,11 @@ not a log; history is in git.
   committed; 995's remainder and 997 are in the working tree. Before that,
   Phase 71 stage 9's moves, AWU 985–990: the DAG and the terminal's output half
   are modules, and the host owns no conversation at all.
-- **Next**: AWU 998 — `CODING.md`'s rule table together with
-  `scripts/audit/project.py`, `workspace.py`, `lint_filter.py` and `source.py`,
-  so that each rule names a check that exists. The first thing `workspace.py`
-  gets to check is the `[lints] workspace = true` AWU 997 just added to all 19
-  members, which nothing enforces today.
+- **Next**: AWU 999 — `TESTING.md`, `AUDITING.md`,
+  `scripts/audit/verify_compliance.sh`, `documents.py`, `paths.py` and ADR-0004.
+  The gate is what turns `workspace.py` and the lint table from scripts into
+  something that runs on every change; until it exists `AGENTS.md` names
+  `ci.yml` as the gate, which is still true.
 - **Unresolved problems**: stage 8's `CompleteTask`, which no module owns; the
   release numbering in §5; the known flake in §4.
 
@@ -188,9 +188,14 @@ lands in the same unit as the script that checks it.
       to fail the build when violated, with no `-W` flag, so the table is not
       inert. The 15 crate-level `#![deny(clippy::pedantic)]` attributes stay —
       see the `pedantic` entry in section 4
-- [ ] AWU 998: `CODING.md`'s rule table with `scripts/audit/project.py`,
-      `workspace.py`, `lint_filter.py` and `source.py` — the rules and the
-      checks that hold them, together
+- [x] AWU 998: `CODING.md`'s rule table — 23 rules and 4 layout rules, each
+      naming what enforces it or saying "nothing" with the count that stands in
+      the way — together with `scripts/audit/project.py`, `workspace.py` and
+      `lint_filter.py`. `workspace.py` holds Rules 11, 19's `rustflags`, 23 and
+      L1, and nine mutations each made it fail. `source.py` is **not** in this
+      unit: none of its three checks passes yet, and a script with no active
+      check is the same comment-shaped rule the table is built to avoid — see
+      section 4
 - [ ] AWU 999: `TESTING.md`, `AUDITING.md`,
       `scripts/audit/verify_compliance.sh`, `documents.py`, `paths.py`, ADR-0004
 - [ ] AWU 1000: `scripts/hooks/`, `claude_guard.py`, `.claude/settings.json`,
@@ -398,6 +403,40 @@ across `tests/`, `crates/rad-sdk/tests/` and the companion files, and 9
 `too_many_lines` including `handle_meta`. Measured 2026-10-19 with
 `cargo clippy --workspace --all-targets -- -W clippy::pedantic`. Doing it also
 unblocks the `implicit_hasher` entry below.
+
+**36 known advisories in the dependency tree, and the check for them is off by
+an earlier decision.** `cargo deny check licenses`, `bans` and `sources` all
+pass; `advisories` reports 36 vulnerabilities. `deny.toml`'s `[advisories]`
+section says why scanning was left off — it needs a fetched database, which
+would fail an offline build for a reason unrelated to licence compliance — and
+calls turning it on "worth turning on deliberately, as its own decision". This
+entry is that decision reaching the roadmap, found while AWU 998 checked whether
+`CODING.md` Rule 13 could name `cargo deny check` as its enforcer. It cannot,
+and the rule now says so.
+
+What the 36 are matters more than the count. Most come from two old pins:
+`wasmtime` 29.0.0 and `reqwest` 0.11, the latter pulling `rustls`, `ring` and
+`h2`. Several of the `wasmtime` ones are sandbox escapes and host data leaks —
+out-of-sandbox loads, data leakage between pooling-allocator instances, host
+panics reachable from a guest. `AGENTS.md` principle 4 says the permissions in
+`rad.json` are a guard rail and the WebAssembly sandbox is the real boundary, so
+these are advisories against the one thing that boundary rests on. Upgrading
+`wasmtime` is its own unit, and a large one: the WIT bindings move with it.
+
+**`scripts/audit/source.py` waits for its checks to have something to check.**
+The template's version holds three, and AWU 998 measured all three against
+`rad`: none passes, so the script was not written. A check that cannot fail
+today would be the comment-shaped rule the table exists to prevent.
+
+| What it would check | Sites in `rad` |
+|---|---|
+| No `assert!` in production (Rule 2) | 1 — the `CRASH_WASM` backdoor above |
+| No recursion without a stated bound (Rule 15) | 6, all tree or filesystem walks: `visit_dirs`, `copy_dir_all`, `restore_dir_all`, `merge_json_value`, `render_node`, `kernel::stream::read` |
+| `#[expect]` only, and printing only where allowed (Rules 18, 19) | 5 `#[allow]` and no `#[expect]`; 7 `print!`-family calls outside `APPLICATIONS`, 4 of them the `ui` module's own output |
+
+Each row is a rule AWU. The recursion one needs a judgement per function — what
+bounds a filesystem walk is the filesystem — and the printing one needs
+`project.py` to say that the `ui` module may print, which is a rule change.
 
 **Known flake, unresolved.** One `cargo test --workspace` run during AWU 963
 reported `122 passed / 1 failed`; cargo's fail-fast truncated the run, so 122 is
