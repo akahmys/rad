@@ -96,8 +96,18 @@ command, which blocks skipping the hooks, a change to `core.hooksPath`, and
 pushing. A command written another way can pass the guard, and any tool that is
 not Bash bypasses it entirely; the history scan is the backstop (ADR-0005).
 
-**Everything fails closed.** A missing `betterleaks` or a missing personal rule
-file stops the gate; nothing is skipped silently.
+**Everything fails closed, with one stated exception.** A missing `betterleaks`
+stops the gate. A missing personal rules file stops it too — unless `CI` is set,
+in which case the three scans that use those rules are skipped and the gate
+prints both that it skipped them and that a CI pass is weaker by exactly those
+and nothing else. The rules name a person, so they cannot be put in a runner's
+environment to check that the name is not in the repository (ADR-0004's
+amendment). The repository's own rules run either way, over tracked content and
+over the whole history.
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) installs what the gate
+needs and calls it, so CI defines no check of its own. The one job beside it
+runs `cargo test --workspace` on macOS.
 
 **`.betterleaks.toml` extends the default rules** (`[extend] useDefault = true`);
 without that line the file's own rules would be the only ones. The gate fails

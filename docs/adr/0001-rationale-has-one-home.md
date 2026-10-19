@@ -1,6 +1,6 @@
 # ADR-0001: A decision's rationale lives in a record here, and the documents link to it
 
-- **Status**: Proposed
+- **Status**: Accepted
 - **Date**: 2026-10-19
 
 ## Context

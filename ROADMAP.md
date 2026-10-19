@@ -11,7 +11,7 @@ implemented. Completed phases and the AWU index are in
 Overwritten at the end of every unit of work (PLANNING.md §1). It is a snapshot,
 not a log; history is in git.
 
-- **Done**: Phase 74 AWU 991–1000. The gate runs, and the hooks run on a commit. The plan state is this file, `AGENTS.md` and
+- **Done**: Phase 74 AWU 991–1001. The gate runs, the hooks run on a commit, and CI calls the gate rather than defining checks of its own. The plan state is this file, `AGENTS.md` and
   `PLANNING.md` are rebuilt around the hierarchy of truth, the four crates that
   escaped `clippy::pedantic` are down from 85 findings to 2 (both parked with a
   reason), the path-and-permission boundary has 30 tests where it had none, the
@@ -20,10 +20,10 @@ not a log; history is in git.
   committed; 995's remainder and 997 are in the working tree. Before that,
   Phase 71 stage 9's moves, AWU 985–990: the DAG and the terminal's output half
   are modules, and the host owns no conversation at all.
-- **Next**: AWU 1001 — `ci.yml` calls the gate instead of defining its own
-  five jobs, which is the last place a check is defined twice. The six Japanese
-  files that entry also mentions are down to the two exempt paths; AWU 999
-  translated the rest.
+- **Next**: AWU 1002 and the rule AWUs — one rule per unit, each landing its
+  fix and its check together. `let_underscore_must_use` is the largest at 362
+  sites, then `print_stdout`/`print_stderr` at 168, `HashMap` at 68 and wildcard
+  arms at 43. `CODING.md` section 1 says which rules are still held by nothing.
 - **Unresolved problems**: stage 8's `CompleteTask`, which no module owns; the
   release numbering in §5; the known flake in §4.
 
@@ -206,7 +206,13 @@ lands in the same unit as the script that checks it.
       to fail closed with `betterleaks` off the PATH and with no personal rules.
       The guard's first 24 cases missed a bare read of `core.hooksPath`, which
       it blocked and the gate itself makes; ADR-0005's amendment records it
-- [ ] AWU 1001: `ci.yml` calls the gate rather than defining its own steps
+- [x] AWU 1001: `ci.yml` installs what the gate needs and calls it, with one
+      `cargo test --workspace` job on macOS beside it. Two things had to change
+      first, both in ADR-0004's amendment: the gate was not building the Wasm
+      components its tests load, so the test step had been passing against
+      August artifacts, two of which were older than their own source; and the
+      personal rules cannot reach a runner, so the gate now skips those three
+      scans under `CI` and says that it did
 - [ ] AWU 1002+: one rule per AWU — `HashMap` (68), wildcard arms (22), `as`
       casts (9), indexing (8), `panic!` (5), `unwrap` (2), `assert!` (1),
       `unsafe` in tests, the three long files

@@ -55,12 +55,23 @@ elif [ $clippy_status -ne 0 ]; then
     grep -E "^(error|warning)" <<<"$clippy_out" | sort -u | head -20; fail "clippy"
 else echo "  PASS"; fi
 
-echo "[Rule 22] cargo clippy --target $WASM_TARGET over modules/ and ext/..."
+echo "[Rule 22] cargo build and clippy --target $WASM_TARGET over modules/ and ext/..."
+# The build is not only Rule 22's. 33 integration tests load
+# `target/$WASM_TARGET/debug/*.wasm`, and `cargo clippy` type-checks without
+# emitting a component, so without this the test step below runs against
+# whatever artifacts happen to be on disk — which is the "it passed locally"
+# the gate exists to close. The packages are derived from the workspace rather
+# than listed: `ci.yml` records a hand-written list drifting three times.
 # shellcheck disable=SC2086
-if wasm_out=$(cargo clippy --target "$WASM_TARGET" $WASM_PKGS --quiet -- -D warnings 2>&1); then
-    echo "  PASS ($(wc -w <<<"$WASM_PKGS" | tr -d ' ') arguments, $(($(wc -w <<<"$WASM_PKGS")/2)) packages)"
+if ! build_out=$(cargo build --target "$WASM_TARGET" $WASM_PKGS --quiet 2>&1); then
+    grep -E "^(error|warning)" <<<"$build_out" | sort -u | head -20
+    fail "cargo build on $WASM_TARGET"
+# shellcheck disable=SC2086
+elif ! wasm_out=$(cargo clippy --target "$WASM_TARGET" $WASM_PKGS --quiet -- -D warnings 2>&1); then
+    grep -E "^(error|warning)" <<<"$wasm_out" | sort -u | head -20
+    fail "clippy on $WASM_TARGET"
 else
-    grep -E "^(error|warning)" <<<"$wasm_out" | sort -u | head -20; fail "clippy on $WASM_TARGET"
+    echo "  PASS ($(($(wc -w <<<"$WASM_PKGS")/2)) packages, components written to target/$WASM_TARGET/debug)"
 fi
 
 echo "[Rule 10] cargo fmt --all --check..."
@@ -100,21 +111,37 @@ scan_tracked() {   # $1: an optional -c config argument set
 scan_tracked \
     || fail "a secret or an outside path in a tracked file; run: git ls-files -z | xargs -0 betterleaks dir --redact"
 out=$(python3 scripts/audit/paths.py) || { echo "$out"; ERROR=1; }
+
+# The repository's own rules, over tracked content and over the history. These
+# run whatever else is or is not available.
+if git rev-parse --verify -q HEAD >/dev/null; then
+    # The history, not only the tip: a commit made with --no-verify skipped the
+    # hook, and a secret removed from the tip is still published.
+    betterleaks git . --no-banner --redact >/dev/null 2>&1 \
+        || fail "a secret or a path outside the project in the history"
+fi
+
+# The personal rules name a person, so they are deliberately outside the
+# repository (AUDITING.md section 2) and a CI runner has no copy.
 PERSONAL="${PERSONAL_LEAKS:-$HOME/.config/betterleaks/personal.toml}"
-if [ ! -f "$PERSONAL" ]; then
-    fail "no personal rules at \$PERSONAL_LEAKS or the default (AUDITING.md section 2)"
-else
+if [ -f "$PERSONAL" ]; then
     scan_tracked -c "$PERSONAL" || fail "personal data in a tracked file"
     if git rev-parse --verify -q HEAD >/dev/null; then
-        # The history too: a commit made with --no-verify skipped the hook.
-        betterleaks git . --no-banner --redact >/dev/null 2>&1 \
-            || fail "a secret or a path outside the project in the history"
         betterleaks git . --no-banner --redact -c "$PERSONAL" >/dev/null 2>&1 \
             || fail "personal data in the history"
         git log --format='%an%n%ae%n%cn%n%ce%n%B' \
             | betterleaks stdin --no-banner --redact -c "$PERSONAL" >/dev/null 2>&1 \
             || fail "personal data in a commit message or author"
     fi
+elif [ -n "${CI:-}" ]; then
+    # Skipped rather than failed, and said out loud: a CI pass is weaker than a
+    # local one by exactly these three scans, and the local gate runs before a
+    # change lands. The repository's own rules above ran either way.
+    echo "  NOTE: no personal rules and CI is set, so the three personal-data"
+    echo "        scans are skipped. A CI pass is weaker than a local one by"
+    echo "        exactly those, and by nothing else."
+else
+    fail "no personal rules at \$PERSONAL_LEAKS or the default (AUDITING.md section 2)"
 fi
 [ $ERROR -eq 0 ] && echo "  PASS"
 [ $BEFORE -eq 0 ] || ERROR=1

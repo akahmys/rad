@@ -89,9 +89,14 @@ its first.** [TESTING.md](TESTING.md) §4 is what must pass before a change
 lands, and [AUDITING.md](AUDITING.md) has the step list and the four things the
 gate deliberately leaves out.
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) still defines its own
-steps rather than calling the gate, so a check can pass locally and differ in
-CI. Folding it in is AWU 1001 (ROADMAP.md §2).
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) defines no check of its
+own: it installs what the gate needs and calls it. One job runs beside it,
+`cargo test --workspace` on macOS, because a gate on one runner cannot give two
+platforms (ADR-0004).
+
+A CI pass is weaker than a local one by exactly three scans — the ones that use
+the personal rules, which name a person and so cannot reach a runner. The gate
+says so when it skips them (AUDITING.md §2).
 
 The hooks are in [`scripts/hooks/`](scripts/hooks/) and are installed once per
 clone (ADR-0005):

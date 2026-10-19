@@ -1,6 +1,6 @@
 # ADR-0004: One script is the gate, and it says what it leaves out
 
-- **Status**: Accepted
+- **Status**: Amended
 - **Date**: 2026-10-19
 
 ## Context
@@ -70,3 +70,37 @@ the past in the history scan.
   situation this record only half ends.
 - The step list is derivable, so adding a step without a `[...]` line hides it
   from `AUDITING.md`. Nothing checks that; it is held by review.
+
+## Amendment, 2026-10-20
+
+Two things, both found by AWU 1001 while folding CI into the gate.
+
+**The gate was not building the Wasm components the tests load.** Its Rule 22
+step ran `cargo clippy --target wasm32-wasip2`, which type-checks without
+emitting a component, and 33 integration tests load
+`target/wasm32-wasip2/debug/*.wasm`. On the machine this was written on those
+files existed from August, so the test step passed against artifacts two months
+old — and two of the thirteen were older than their own source, `ui` by two
+days and `agent-loop` by rather more. A clean clone had nothing to load at all.
+The step now builds before it lints, and the build is in the gate rather than in
+CI precisely so that "it passed locally" and "it passed in CI" mean the same
+thing. This is the failure the record above describes in general terms, found in
+the record's own implementation.
+
+**The personal rules cannot reach a CI runner.** They name a person, so they
+live outside the repository by `AUDITING.md` section 2, and the gate failed
+closed on their absence — which made the gate unrunnable in CI and would have
+kept `ci.yml` defining its own steps forever. The gate now skips those three
+scans when the file is absent **and** `CI` is set, and prints both that it
+skipped them and that a CI pass is weaker by exactly those and nothing else. The
+repository's own rules, over tracked content and over the whole history, run
+either way. Supplying the file as a CI secret was the alternative; it was
+rejected because it puts a person's name in a repository setting to check that
+the name is not in the repository.
+
+With those two, `ci.yml` installs what the gate needs and calls it. One job
+remains beside it, running `cargo test --workspace` on macOS: a Linux-only pass
+is not evidence about a program that spawns processes through a pty, and a gate
+on one runner cannot give two platforms. That job builds the Wasm components
+with the same command the gate's Rule 22 step uses, which is the one line this
+arrangement duplicates, and `ci.yml` says so where it does it.

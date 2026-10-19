@@ -136,9 +136,14 @@ changes the API to fit the test rather than the other way round.
 | `./scripts/audit/verify_compliance.sh` | ends `=== AUDIT PASSED ===`. It runs every mechanical check and then the tests. Run it with no edit in flight |
 | `ROADMAP.md` section 1 | overwritten (PLANNING.md section 1) |
 
-The gate is the authority. `.github/workflows/ci.yml` still defines its own
-steps; folding it into one call of the gate is AWU 1001 (ROADMAP.md section 2),
-and until then a check can pass locally and differ in CI.
+The gate is the authority, and `.github/workflows/ci.yml` calls it rather than
+defining steps of its own. A CI pass is weaker than a local one by three scans
+and nothing else: the ones that use the personal rules, which name a person and
+so cannot reach a runner. The gate prints that it skipped them.
+
+Beside the gate, CI runs `cargo test --workspace` on macOS. `rad` spawns
+processes through a pty, so a Linux-only pass is not evidence about macOS, and a
+gate on one runner cannot give two platforms.
 
 Three things the gate deliberately does not run, each with its reason and its
 entry in `ROADMAP.md` section 4: `cargo deny check advisories` (36 outstanding,

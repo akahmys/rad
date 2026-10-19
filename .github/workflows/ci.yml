@@ -9,32 +9,42 @@ on:
 permissions:
   contents: read
 
+# CI defines no check of its own. `scripts/audit/verify_compliance.sh` is the
+# gate (ADR-0004), and this file installs what the gate needs and calls it. A
+# step added here instead of there is a check defined in a second place, which
+# is what this arrangement exists to prevent.
 jobs:
-  check-secrets:
-    name: Check Secrets and Absolute Paths
+  gate:
+    name: Audit gate
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
+        # The whole history: the gate scans it, because a secret removed from
+        # the tip is still published.
         uses: actions/checkout@v4
         with:
-          # Full history. `actions/checkout` clones at depth 1 by default, and
-          # `betterleaks git` on a one-commit clone reports "no leaks found" —
-          # indistinguishable from a real pass while having scanned nothing.
-          # Verified locally: a --depth 1 clone of this repo passes the scan
-          # despite 222 commits of history existing.
           fetch-depth: 0
 
-      # Pinned release tarball rather than `curl | sh`: the version is visible
-      # here, an upstream change cannot silently alter what runs, and there is
-      # no install script to trust. (An earlier revision piped an install.sh
-      # that does not exist, so the scanner was never installed and the whole
-      # job failed on `command not found`.)
+      - name: Setup Rust toolchain
+        # The version and the wasm target both come from rust-toolchain.toml,
+        # which the gate also holds against Cargo.toml's rust-version.
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          components: rustfmt, clippy
+
+      - name: Install cargo-deny
+        # `cargo install` rather than cargo-deny-action: the action runs the
+        # check itself, and the gate needs the binary on PATH. Slower than a
+        # prebuilt binary; swapping it for one is an optimisation, not a change
+        # of what is checked.
+        shell: bash
+        run: cargo install cargo-deny --locked
+
       - name: Install betterleaks
         env:
           BETTERLEAKS_VERSION: 1.7.3
         # `shell: bash` on every multi-line `run`: a Windows runner would
-        # default to PowerShell and reject `\` continuations. Stated even on
-        # Linux-only jobs so adding an OS matrix later cannot break them.
+        # default to PowerShell and reject `\` continuations.
         shell: bash
         run: |
           curl -sSfL -o /tmp/betterleaks.tar.gz \
@@ -43,136 +53,54 @@ jobs:
           sudo install -m 0755 /tmp/betterleaks /usr/local/bin/betterleaks
           betterleaks version
 
-      # Rules — secrets and the personal-information patterns — live in
-      # .betterleaks.toml. Scans full history, not just HEAD: a secret removed
-      # from the tip is still published.
-      - name: Run secret scanner
-        run: betterleaks git --no-banner --redact .
+      - name: Install the commit hooks
+        # The install step every clone runs once (ADR-0005). The gate checks it,
+        # so a runner that skipped it fails the audit rather than passing a
+        # weaker version of it.
+        shell: bash
+        run: git config core.hooksPath scripts/hooks
 
-  build-and-test:
-    name: Build & Test
-    needs: check-secrets
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        # Unix only. `nix` is an unconditional dependency and the Core uses
-        # termios raw-mode input, `CommandExt::pre_exec` and POSIX process
-        # groups — `cargo check` has never compiled on Windows. Listing it here
-        # advertised support that does not exist and guaranteed a red job.
-        os: [ubuntu-latest, macos-latest]
+      - name: Run the gate
+        # The personal rules name a person and are deliberately outside the
+        # repository, so a runner has no copy. The gate skips those three scans
+        # when CI is set and prints that it did; the repository's own rules run
+        # either way, over tracked content and over the whole history
+        # (AUDITING.md section 2).
+        shell: bash
+        run: ./scripts/audit/verify_compliance.sh
+
+  macos-tests:
+    name: Tests on macOS
+    runs-on: macos-latest
+    # The one thing the gate cannot give from a single runner. `rad` spawns
+    # processes through a pty and talks to the platform's signal handling, so a
+    # Linux-only pass is not evidence about macOS. Windows is not here: it is
+    # Phase 73's work and does not build yet (ROADMAP.md section 2).
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Rust toolchain
         uses: actions-rust-lang/setup-rust-toolchain@v1
-        with:
-          toolchain: stable
-          target: wasm32-wasip2
-          components: clippy
 
-      # The integration suite loads real `.wasm` components off disk, so
-      # without this step `cargo test` fails on the first such binary and
-      # cargo stops — 82 of 195 tests run and the rest are never attempted.
-      # Building here rather than depending on the wasm job because jobs do not
-      # share a workspace.
-      - name: Build Wasm components for the integration suite
-        # Explicit shell: Windows runners default to PowerShell, which does not
-        # accept `\` line continuations and failed with "unexpected argument".
+      - name: Build the Wasm components the integration suite loads
+        # The same command the gate's Rule 22 step runs, and the only thing in
+        # this file duplicated from it. 33 integration tests load
+        # `target/wasm32-wasip2/debug/*.wasm`; without this they run against
+        # whatever is on disk, which on a fresh runner is nothing. The packages
+        # are derived from the workspace: a hand-written list drifted three
+        # times, and a package that never builds looks exactly like one that
+        # passes.
         shell: bash
         run: |
-          # Derived from the workspace rather than listed by hand. The hand-written
-          # list drifted three times — `skills-module` was missing from the
-          # integration build, and both steps here missed every module added
-          # after `context-module`. A package that never builds looks exactly
-          # like one that passes.
           PKGS=$(cargo metadata --no-deps --format-version 1 \
-            | jq -r '.packages[] | select(.manifest_path | test("/(ext|modules)/")) | "-p " + .name' \
-            | tr '\n' ' ')
+            | python3 -c 'import sys,json;print(" ".join("-p "+p["name"] for p in json.load(sys.stdin)["packages"] if "/ext/" in p["manifest_path"] or "/modules/" in p["manifest_path"]))')
           echo "packages: $PKGS"
           cargo build --target wasm32-wasip2 $PKGS
-
-      # `--workspace` is required, not decorative: without it cargo selects only
-      # the root package, silently skipping every test in `ext/*` and `models/`
-      # — 52 of 149, about a third of the suite. See README §2.3.
-      # Dependency license policy lives in deny.toml. Allow-only: a crate must
-      # be positively permitted, not merely absent from a blacklist.
-      - name: Cargo check
-        run: cargo check --workspace --all-targets
-
-      - name: Cargo clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Cargo test
-        run: cargo test --workspace
-
-  # Its own job, not a step inside build-and-test: that runs a three-OS matrix
-  # and cargo-deny-action is a Linux container, so it would fail on macOS and
-  # Windows. Dependency licences do not vary by runner anyway.
-  licenses:
-    name: License Audit
-    needs: check-secrets
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      # The upstream action rather than `cargo install cargo-deny`, which built
-      # from source on every run — and was written `|| true`, so a failed
-      # install left the audit silently skipped.
-      - name: License audit
-        uses: EmbarkStudios/cargo-deny-action@v2
-        with:
-          command: check licenses
-
-  wasm-extensions:
-    name: Build & Lint Wasm Extensions
-    needs: check-secrets
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Rust toolchain
-        uses: actions-rust-lang/setup-rust-toolchain@v1
-        with:
-          toolchain: stable
-          target: wasm32-wasip2
-          components: clippy
-
-      # Extensions ship as wasm32-wasip2 components. A native-only check misses
-      # target-specific breakage, so lint and build them for the real target.
-      - name: Clippy (wasm32-wasip2)
-        # `shell: bash` on every multi-line `run`: a Windows runner would
-        # default to PowerShell and reject `\` continuations. Stated even on
-        # Linux-only jobs so adding an OS matrix later cannot break them.
+        # `--workspace` is required, not decorative: without it cargo selects
+        # only the root package and silently skips every test in `ext/` and
+        # `models/` (TESTING.md T8).
         shell: bash
-        run: |
-          # Derived from the workspace rather than listed by hand. The hand-written
-          # list drifted three times — `skills-module` was missing from the
-          # integration build, and both steps here missed every module added
-          # after `context-module`. A package that never builds looks exactly
-          # like one that passes.
-          PKGS=$(cargo metadata --no-deps --format-version 1 \
-            | jq -r '.packages[] | select(.manifest_path | test("/(ext|modules)/")) | "-p " + .name' \
-            | tr '\n' ' ')
-          echo "packages: $PKGS"
-          cargo clippy --target wasm32-wasip2 $PKGS -- -D warnings
-
-      - name: Build (wasm32-wasip2)
-        # `shell: bash` on every multi-line `run`: a Windows runner would
-        # default to PowerShell and reject `\` continuations. Stated even on
-        # Linux-only jobs so adding an OS matrix later cannot break them.
-        shell: bash
-        run: |
-          # Derived from the workspace rather than listed by hand. The hand-written
-          # list drifted three times — `skills-module` was missing from the
-          # integration build, and both steps here missed every module added
-          # after `context-module`. A package that never builds looks exactly
-          # like one that passes.
-          PKGS=$(cargo metadata --no-deps --format-version 1 \
-            | jq -r '.packages[] | select(.manifest_path | test("/(ext|modules)/")) | "-p " + .name' \
-            | tr '\n' ' ')
-          echo "packages: $PKGS"
-          cargo build --target wasm32-wasip2 $PKGS
+        run: cargo test --workspace --no-fail-fast
