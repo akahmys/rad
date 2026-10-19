@@ -39,7 +39,7 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 | `cargo clippy --target wasm32-wasip2` over every member under `modules/` and `ext/` | 22 |
 | `cargo fmt --all --check` | 10 |
 | `cargo deny check licenses bans sources` | 13 |
-| [`documents.py`](scripts/audit/documents.py): language, tense, links, the record index, no `CLAUDE.md` | AGENTS.md writing rules 1, 2, 6 |
+| [`documents.py`](scripts/audit/documents.py): language, tense, links, the record index, enforcer claims, no `CLAUDE.md` | AGENTS.md writing rules 1, 2, 4, 6 |
 | `betterleaks` over the tree and the history, the personal rules, [`paths.py`](scripts/audit/paths.py) | 14 |
 | Companion test files declared, and no test switched off | T1, T3 |
 | `cargo test --workspace --no-fail-fast` | TESTING.md section 4 |

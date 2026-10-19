@@ -1273,3 +1273,183 @@ Carried forward, none of it blocking:
 - **`execute_tool` and `execute_tool_unverified`** (`src/wasm/imports_tool.rs`)
   are dead — probed in AWU 972 — and stay only because `wit/rad.wit` declares
   `execute-tool`. They go with the extension world in stage 8.
+
+---
+
+# Phase 74 — Harness Rebuild (closed at 0.9.0, 2026-10-20)
+
+Moved here from `ROADMAP.md` when the phase closed (PLANNING.md section 6). The
+reasoning for each unit is in its commit message; what is still open is in
+`ROADMAP.md` section 4.
+
+### Phase 74 — Harness Rebuild
+
+The rule table is written whole, but lands one rule per AWU: a rule `rad`
+already satisfies gets its check at once, and a rule with violations lands its
+fix and its check in the same commit.
+
+The order below is not the order first planned. Two findings reordered it. The
+four crates that escape `clippy::pedantic` have to be brought up to it *before*
+`[workspace.lints]` can land, because a table every member inherits cannot be
+introduced with 85 findings under it. And a rule document cannot name its
+enforcer before the enforcer exists — writing rule 4 — so each rule document now
+lands in the same unit as the script that checks it.
+
+- [x] AWU 991: `PLANS.md` → this file; `PLANS-ARCHIVE.md` and `TASKS.md` →
+      `docs/`; `docs/adr/` and ADR-0001; `PLANNING.md` §5–§6 rerouted
+- [x] AWU 992: `AGENTS.md` and `PLANNING.md` — hierarchy of truth, document
+      table, writing rules, the gate, how a rule changes, sizing, spikes,
+      finding things out, tools and context
+- [x] AWU 993: of the 85, 37 of the 38 mechanical findings —
+      `uninlined_format_args`, `semicolon_if_nothing_returned`,
+      `redundant_closure_for_method_calls`, `doc_markdown`, `map_unwrap_or`,
+      `implicit_clone`, `unnecessary_debug_formatting`, one of the two
+      `manual_let_else`. 32 were `MachineApplicable` and went through
+      `cargo clippy --fix`; 5 were written by hand. No behaviour changes
+- [x] AWU 994: the 21 that want a doc comment written — `missing_errors_doc`
+      (17), `must_use_candidate` (4). 19 of the 21 public items had no doc
+      comment at all, so each got a summary as well as its `# Errors` section,
+      every error condition read out of the body rather than inferred from the
+      name (PLANNING.md §9.1). Documentation only
+- [ ] AWU 995: the 27 that change code shape — `single_match_else` (8),
+      `needless_pass_by_value` (5), `similar_names` (3),
+      `items_after_statements` (3), `too_many_lines` (2),
+      `cast_possible_wrap`, `implicit_hasher`, `if_not_else`,
+      `collapsible_else_if`. Each is a judgement, and some earn an `#[expect]`
+      with a stated reason instead of a change. Four of them are inside
+      `resolve_and_verify_path` and `check_permissions`, so the unit **opens
+      with tests for those two** and reshapes nothing before they exist
+      - [x] The tests came first: `src/wasm/permissions/tests.rs` (22 tests)
+        and `src/wasm/imports_rpc/tests.rs` (8), each shown to fail against the
+        decision it names by 14 mutations of the production code — 10 on
+        `check_permissions` and `has_path_permission`, 4 on
+        `resolve_and_verify_path`. Every mutation failed exactly the test that
+        names it, and the tree was green again after each
+      - [x] 25 of the 27 findings. Two move out of this unit, each for a
+        stated reason — see the entries in section 4 for `implicit_hasher` and
+        for `handle_meta`. The `manual_let_else` AWU 993 converted and then
+        reverted is among the 25, landed this time on top of the 8 tests that
+        cover the function
+- [x] AWU 996: the `.rad` exemption removed from the permission gate, and
+      ADR-0002. Taken out of order, ahead of the rest of AWU 995, because the
+      tests had just shown it to be two live bypasses. Three tests changed
+      direction rather than being deleted
+- [x] AWU 997: `[workspace.lints.clippy]` with the five lints the tree already
+      satisfies, `[lints] workspace = true` in all 19 members,
+      `rust-toolchain.toml` pinning 1.97.1 with `wasm32-wasip2`,
+      `rust-version`, `rustfmt.toml`, and ADR-0003. Each of the five was shown
+      to fail the build when violated, with no `-W` flag, so the table is not
+      inert. The 15 crate-level `#![deny(clippy::pedantic)]` attributes stay —
+      see the `pedantic` entry in section 4
+- [x] AWU 998: `CODING.md`'s rule table — 23 rules and 4 layout rules, each
+      naming what enforces it or saying "nothing" with the count that stands in
+      the way — together with `scripts/audit/project.py`, `workspace.py` and
+      `lint_filter.py`. `workspace.py` holds Rules 11, 19's `rustflags`, 23 and
+      L1, and nine mutations each made it fail. `source.py` is **not** in this
+      unit: none of its three checks passes yet, and a script with no active
+      check is the same comment-shaped rule the table is built to avoid — see
+      section 4
+- [x] AWU 999: `TESTING.md` rebuilt with T1–T8 and section 4, its section 2 kept
+      byte-identical; `AUDITING.md` rebuilt with a step table derived from the
+      gate; `scripts/audit/verify_compliance.sh` (10 steps), `documents.py`,
+      `paths.py`, and ADR-0004. The gate ends `=== AUDIT PASSED ===`
+- [x] AWU 1000: `scripts/hooks/pre-commit`, `commit-msg`,
+      `commit_msg_check.py` and `claude_guard.py`, `.claude/settings.json`, the
+      gate's check that the install step was run, and ADR-0005. Twelve cases
+      against `commit_msg_check.py`, 28 against the guard, and both hooks shown
+      to fail closed with `betterleaks` off the PATH and with no personal rules.
+      The guard's first 24 cases missed a bare read of `core.hooksPath`, which
+      it blocked and the gate itself makes; ADR-0005's amendment records it
+- [x] AWU 1001: `ci.yml` installs what the gate needs and calls it, with one
+      `cargo test --workspace` job on macOS beside it. Two things had to change
+      first, both in ADR-0004's amendment: the gate was not building the Wasm
+      components its tests load, so the test step had been passing against
+      August artifacts, two of which were older than their own source; and the
+      personal rules cannot reach a runner, so the gate now skips those three
+      scans under `CI` and says that it did
+- [x] Retrospective (PLANNING.md section 7). Fifteen items set against the
+      rules, in the three kinds that section names, each put to the human as a
+      proposal. One was adopted and is ADR-0006: a rule may not name an
+      enforcer the gate does not run. Three were declined — keeping each
+      check's mutation in the repository, deriving the counts the documents
+      quote from a script, and checking that every script runs on the system
+      interpreter
+- [ ] AWU 1002+: one rule per AWU — `HashMap` (68), wildcard arms (22), `as`
+      casts (9), indexing (8), `panic!` (5), `unwrap` (2), `assert!` (1),
+      `unsafe` in tests, the three long files
+- [ ] **Accepted when** `./scripts/audit/verify_compliance.sh` ends
+      `=== AUDIT PASSED ===`, every rule in `CODING.md` and `TESTING.md` names
+      its enforcer or says "nothing", and `ci.yml` defines no check of its own
+      **except the macOS test run**, which exists because a gate on one runner
+      cannot give two platforms (ADR-0004's amendment). The exception was
+      written into this line in AWU 1001 rather than left to be read around:
+      the line was drafted in AWU 991, before the decision that created it.
+
+      All three hold as of AWU 1001. What does **not** gate acceptance is the
+      state of the rule table: 6 of its 40 rows name only a real enforcer, 12
+      name one for part of the rule, and 22 say only "nothing". Closing this
+      phase is a separate step — PLANNING.md section 7 wants a retrospective
+      first, and TESTING.md V2 raises MINOR when it closes — and the human
+      decides whether AWU 1002 onward belong to this phase or the next
+
+## What the phase measured on the way
+
+### Phase 74 — the harness rebuild
+
+`project_template_rust` is the reference: thin rule documents whose every clause
+names what enforces it, a one-command gate, git and Claude Code hooks, and ADRs.
+`rad` has the opposite balance — documents without enforcement. §2 holds the
+AWUs; the measurements they rest on are below, so no session re-derives them.
+
+Production code is 124 files / 16,683 lines (`src`, `models/src`,
+`crates/*/src`, `modules/*/src`, `ext/*/src`, excluding tests and generated
+bindings). Counted 2026-10-19 over code only — comments, doc comments and string
+literals stripped, and each file cut at its `#[cfg(test)]` module, the way the
+template's `source.py` defines production code.
+
+| Rule the template states | Sites in `rad` |
+|---|---|
+| No `HashMap`/`HashSet` (iteration order varies) | 68 in 25 files |
+| No wildcard match arm over an enum | 22 in 18 |
+| No truncating `as` cast | 9 in 7 |
+| No indexing or slicing on untrusted input | 8 in 4 |
+| No `panic!`/`unreachable!`/`todo!` | 5 in 4 |
+| A file is under 300 lines (`CODING.md` §2) | 3 |
+| No `unwrap`/`expect` in production code | 2 in 1 |
+| No `assert!` in production code | 1 in 1 |
+| No `unsafe` | 0 |
+
+A first count of the same patterns over raw file text gave 78, 24, 9, 14, 11, 3,
+21, 43 and 8. Every excess was a comment, a doc comment, a string literal or a
+test module — the `unsafe` row was 8 and is 0. The figures above are the ones
+that survived stripping, and the script that derives them takes comments out
+before matching.
+
+**Four of the template's rules do not transfer**, and the rebuild restates them
+rather than copying them:
+
+- **Pure Rust, nothing pulls `cc`**: `ring`, `tree-sitter`, `tree-sitter-rust`
+  and `wasmtime` all compile C. It becomes "these four and no more; a fifth
+  needs an ADR".
+- **No `rustflags` in a cargo configuration**: `.cargo/config.toml` sets
+  `-C link-args=--allow-undefined` for `wasm32-wasip2`, which the component
+  build needs. The rule names that one entry and forbids the rest.
+- **One version for the whole workspace**: the root package is 0.8.0 and three
+  members are 0.1.0, and there is no `[workspace.package]` to inherit from.
+- **`unsafe_code = "forbid"`**: no production code uses `unsafe`, but every
+  `unsafe` block in the repository is `std::env::set_var` or `remove_var` inside
+  a `#[cfg(test)]` module, which edition 2024 made unsafe. A rustc lint does not
+  know about `#[cfg(test)]`, so `forbid` would fail the tests. The rule becomes
+  `deny` plus a stated exception on those blocks.
+
+**The foundation every lint rule rests on is absent.** There is no
+`[workspace.lints]` table and no member declares `[lints] workspace = true`, so
+lints are crate attributes today and a new member inherits none of them.
+`rust-toolchain.toml`, `clippy.toml` and `rustfmt.toml` do not exist; the
+toolchain is unpinned, with `rustc` 1.97.1 running.
+
+**Language.** 610 lines of Japanese sit in 7 tracked text files, 597 of them in
+`ARCHITECTURE-NEXT.md`. Commit messages are already clean — none in the last
+200. The six small files are translated in AWU 1001. `ARCHITECTURE-NEXT.md` is
+an exempt path in the document check until the architecture merge in §4
+dissolves it, and the exemption is written next to that queue entry.

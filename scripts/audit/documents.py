@@ -15,7 +15,11 @@
 4. **The record index**: no duplicate or missing number, the index and the
    directory agree in both directions, and every record carries a Status and a
    Date.
-5. **No `CLAUDE.md`**: Claude Code reads `AGENTS.md` only while none exists.
+5. **The record index**: see 4.
+6. **Enforcer claims** (writing rule 4): a rule's "Enforced by" cell names only
+   a script that exists and that the gate runs, or a `cargo` subcommand the gate
+   runs. A cell that says "nothing" is exempt — it claims nothing.
+7. **No `CLAUDE.md`**: Claude Code reads `AGENTS.md` only while none exists.
 
 Tracked files only, from `git ls-files`: an untracked file is not part of the
 repository's prose, and `.claude/settings.local.json` is git-ignored precisely
@@ -120,6 +124,71 @@ def record_index() -> list[str]:
     return out
 
 
+def enforcers() -> list[str]:
+    """A rule's "Enforced by" cell names only what the gate runs.
+
+    AGENTS.md writing rule 4 lets a rule name an enforcer or say "nothing". What
+    it does not allow is naming one the gate never runs, which reads as checked
+    and is not. A cell that says "nothing" is exempt: it claims nothing, and it
+    is free to name a command illustratively — Rule 12 cites `cargo tree -i cc`
+    as how its list is derived, and Rule 13 cites the `advisories` check as the
+    one deliberately left out.
+
+    Matching is coarse on purpose. A cell writes `cargo clippy -D warnings`
+    while the gate writes `cargo clippy --workspace --all-targets --quiet --
+    -D warnings`, and the gate reaches the wasm target through a variable, so a
+    verbatim comparison reports four cells that are perfectly honest. The first
+    two words of a command, and a script path whole, are what both ends agree
+    on.
+
+    A hook under `scripts/hooks/` is an enforcer git runs rather than the gate.
+    What backs it is the gate's check that `core.hooksPath` points at them,
+    without which the hooks never run at all.
+    """
+    gate_path = ROOT / "scripts" / "audit" / "verify_compliance.sh"
+    if not gate_path.is_file():
+        return ["  scripts/audit/verify_compliance.sh is missing; nothing runs the checks"]
+    gate = gate_path.read_text()
+    out = []
+    for name in ("CODING.md", "TESTING.md"):
+        for line in (ROOT / name).read_text().split("\n"):
+            row = re.match(
+                r"^\| \*\*((?:Rule )?[0-9]+|L[0-9]+|[TV][0-9]+)\*\* \| (.+?) \| (.+?) \|$", line
+            )
+            if not row:
+                continue
+            tag, cell = row.group(1), row.group(3)
+            if "nothing" in cell.lower():
+                continue
+            for code in re.findall(r"`([^`]+)`", cell):
+                if code.startswith("scripts/"):
+                    if not (ROOT / code).is_file():
+                        out.append(f"  {name} rule {tag} names {code}, which does not exist")
+                    elif code.startswith("scripts/hooks/"):
+                        # A hook is run by git, not by the gate. What backs it is
+                        # the gate's check that `core.hooksPath` points at them,
+                        # without which they never run at all (ADR-0005).
+                        # The comparison, not the words: the gate names
+                        # `core.hooksPath` twice, once in the check and once in
+                        # the message that tells you to run it, so looking for
+                        # the string alone would pass with the check deleted.
+                        installed = re.search(
+                            r"git config core\.hooksPath.*=.*scripts/hooks", gate
+                        )
+                        if not installed:
+                            out.append(
+                                f"  {name} rule {tag} names {code}, and the gate does not "
+                                "check that the hooks are installed"
+                            )
+                    elif code not in gate:
+                        out.append(f"  {name} rule {tag} names {code}, which the gate does not run")
+                elif code.startswith("cargo "):
+                    head = " ".join(code.split()[:2])
+                    if head not in gate:
+                        out.append(f"  {name} rule {tag} names `{code}`, and the gate runs no {head}")
+    return out
+
+
 def instruction_files() -> list[str]:
     names = ["CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md"]
     return [
@@ -137,6 +206,7 @@ def main() -> int:
         ("tense", tense),
         ("links", lambda: links(paths)),
         ("record index", record_index),
+        ("enforcer claims", enforcers),
         ("instruction files", instruction_files),
     )
     for label, check in checks:

@@ -37,3 +37,4 @@ A record is `Proposed` until the human accepts it.
 | [0003](0003-lints-are-inherited-and-the-toolchain-is-pinned.md) | Lints are inherited from the workspace, and the toolchain is pinned | Accepted |
 | [0004](0004-one-script-is-the-gate.md) | One script is the gate, and it says what it leaves out | Amended |
 | [0005](0005-the-hooks-are-version-controlled-and-guarded.md) | The commit hooks are version controlled, and getting round them is guarded | Amended |
+| [0006](0006-a-rule-may-not-name-an-enforcer-the-gate-does-not-run.md) | A rule may not name an enforcer the gate does not run | Accepted |

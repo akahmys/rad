@@ -73,8 +73,9 @@ needs.
    which belong in a record.
 
 [`scripts/audit/documents.py`](scripts/audit/documents.py) checks rules 1
-(links resolve), 2 (dated past tense in the two present-tense documents) and 6
-(no document written in another script), and the record index. The rest are held
+(links resolve), 2 (dated past tense in the two present-tense documents), 4 (a
+rule names no enforcer the gate does not run — ADR-0006) and 6 (no document
+written in another script), and the record index. The rest are held
 by review. Rule 6 also covers code and comments, which the script does not: a
 test whose subject is multibyte text needs the characters themselves.
 
