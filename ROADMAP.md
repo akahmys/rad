@@ -11,7 +11,7 @@ implemented. Completed phases and the AWU index are in
 Overwritten at the end of every unit of work (PLANNING.md §1). It is a snapshot,
 not a log; history is in git.
 
-- **Done**: Phase 74 AWU 991–999. The gate runs. The plan state is this file, `AGENTS.md` and
+- **Done**: Phase 74 AWU 991–1000. The gate runs, and the hooks run on a commit. The plan state is this file, `AGENTS.md` and
   `PLANNING.md` are rebuilt around the hierarchy of truth, the four crates that
   escaped `clippy::pedantic` are down from 85 findings to 2 (both parked with a
   reason), the path-and-permission boundary has 30 tests where it had none, the
@@ -20,10 +20,10 @@ not a log; history is in git.
   committed; 995's remainder and 997 are in the working tree. Before that,
   Phase 71 stage 9's moves, AWU 985–990: the DAG and the terminal's output half
   are modules, and the host owns no conversation at all.
-- **Next**: AWU 1000 — `scripts/hooks/`, `claude_guard.py`,
-  `.claude/settings.json` and ADR-0005. The gate exists now but nothing runs it
-  on a commit, and the one hook that does run lives in `.git/hooks/`, outside
-  version control, so a fresh clone has no scan at all.
+- **Next**: AWU 1001 — `ci.yml` calls the gate instead of defining its own
+  five jobs, which is the last place a check is defined twice. The six Japanese
+  files that entry also mentions are down to the two exempt paths; AWU 999
+  translated the rest.
 - **Unresolved problems**: stage 8's `CompleteTask`, which no module owns; the
   release numbering in §5; the known flake in §4.
 
@@ -199,13 +199,12 @@ lands in the same unit as the script that checks it.
       byte-identical; `AUDITING.md` rebuilt with a step table derived from the
       gate; `scripts/audit/verify_compliance.sh` (10 steps), `documents.py`,
       `paths.py`, and ADR-0004. The gate ends `=== AUDIT PASSED ===`
-- [ ] AWU 1000: `scripts/hooks/`, `claude_guard.py`, `.claude/settings.json`,
-      ADR-0005. Note what is already there: `.git/hooks/pre-commit` runs
-      `betterleaks git --pre-commit --staged`, but it is not version controlled,
-      so a fresh clone has no scan. Moving it into `scripts/hooks/` with
-      `core.hooksPath` is what makes it survive a clone; it also gains the
-      personal-rules pass and `paths.py`, neither of which it runs today
-- [ ] AWU 1001: `ci.yml` calls the gate; the six Japanese files are translated
+- [x] AWU 1000: `scripts/hooks/pre-commit`, `commit-msg`,
+      `commit_msg_check.py` and `claude_guard.py`, `.claude/settings.json`, the
+      gate's check that the install step was run, and ADR-0005. Twelve cases
+      against `commit_msg_check.py`, 24 against the guard, and both hooks shown
+      to fail closed with `betterleaks` off the PATH and with no personal rules
+- [ ] AWU 1001: `ci.yml` calls the gate rather than defining its own steps
 - [ ] AWU 1002+: one rule per AWU — `HashMap` (68), wildcard arms (22), `as`
       casts (9), indexing (8), `panic!` (5), `unwrap` (2), `assert!` (1),
       `unsafe` in tests, the three long files

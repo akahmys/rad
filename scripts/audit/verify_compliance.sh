@@ -82,6 +82,10 @@ python3 scripts/audit/documents.py || ERROR=1
 
 echo "[Rule 14] Secrets, personal data and paths outside the project..."
 BEFORE=$ERROR; ERROR=0
+# The install step, which a clone has to run once (ADR-0005). Without it the
+# version-controlled hooks never run and a commit goes unscanned.
+[ "$(git config core.hooksPath)" = "scripts/hooks" ] \
+    || fail "the commit hooks are not installed: git config core.hooksPath scripts/hooks"
 rules=$(betterleaks config check 2>&1 | sed -nE 's/^OK: ([0-9]+) rules.*/\1/p')
 [ "${rules:-0}" -ge 100 ] || fail "betterleaks loaded ${rules:-no} rules; is [extend] missing from .betterleaks.toml?"
 # Tracked files, not the whole working tree. Rule 14 is about what is

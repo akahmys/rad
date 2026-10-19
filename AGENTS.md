@@ -93,10 +93,15 @@ gate deliberately leaves out.
 steps rather than calling the gate, so a check can pass locally and differ in
 CI. Folding it in is AWU 1001 (ROADMAP.md §2).
 
-One git hook is installed, but not from this repository: `.git/hooks/pre-commit`
-runs `betterleaks git --pre-commit --staged`. It is not version controlled, so a
-fresh clone has no scan at all, and there is no `commit-msg` hook. AWU 1000
-moves it into `scripts/hooks/`.
+The hooks are in [`scripts/hooks/`](scripts/hooks/) and are installed once per
+clone (ADR-0005):
+
+```bash
+git config core.hooksPath scripts/hooks
+```
+
+The gate fails while that is not set, so a clone cannot commit unscanned without
+the audit saying so.
 
 ## Changing the rules
 
@@ -115,9 +120,9 @@ everything in `scripts/audit/` and `scripts/hooks/`.
 4. **Numbers are never reused.** A retired rule leaves a gap, and its record
    says why.
 
-Enforced by **nothing** today. AWU 1000 adds a `commit-msg` hook that refuses a
-commit touching a rule file without naming and staging a record. Whether the
-human approved, **nothing** checks.
+`scripts/hooks/commit-msg` refuses a commit that touches a rule file without
+naming a record and staging one. Whether the human approved, **nothing** checks,
+and nothing can.
 
 ## Principles
 

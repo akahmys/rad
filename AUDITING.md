@@ -72,7 +72,8 @@ message.
 
 | Where | Reads |
 | :--- | :--- |
-| `.git/hooks/pre-commit` | the staged change |
+| [`scripts/hooks/pre-commit`](scripts/hooks/pre-commit) | the staged change; also runs `paths.py` |
+| [`scripts/hooks/commit-msg`](scripts/hooks/commit-msg) | the commit message, which `pre-commit` never sees; `commit_msg_check.py` also requires English and a record for a rule change |
 | the gate | every tracked file, and the whole history; with the personal rules also every commit message and author |
 
 The gate scans **tracked** files rather than the working tree. Rule 14 is about
@@ -82,10 +83,18 @@ grants, which carry absolute home paths and can never be committed. Coverage is
 whole between the three: tracked content in the gate, staged content in the
 hook, and the past in the history scan.
 
-**The hook is not version controlled.** It lives in `.git/hooks/`, so a fresh
-clone has no scan at all, and there is no `commit-msg` hook. Moving it into
-`scripts/hooks/` with `core.hooksPath` is AWU 1000 (ROADMAP.md section 2); the
-gate's history scan is what covers the gap meanwhile.
+**Install the hooks once per clone**, and the gate checks that you have:
+
+```bash
+git config core.hooksPath scripts/hooks
+```
+
+**Getting round them.** The gate fails while `core.hooksPath` is not
+`scripts/hooks`. In Claude Code, [`.claude/settings.json`](.claude/settings.json)
+runs [`claude_guard.py`](scripts/hooks/claude_guard.py) before every shell
+command, which blocks skipping the hooks, a change to `core.hooksPath`, and
+pushing. A command written another way can pass the guard, and any tool that is
+not Bash bypasses it entirely; the history scan is the backstop (ADR-0005).
 
 **Everything fails closed.** A missing `betterleaks` or a missing personal rule
 file stops the gate; nothing is skipped silently.
