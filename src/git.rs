@@ -20,19 +20,22 @@ fn run_git_cmd(workspace: &Path, args: &[&str]) -> Result<String, crate::error::
     }
 }
 
+/// Checks out `rad-autopilot-<task_id>`, creating it when it does not exist,
+/// and returns the branch name.
+///
+/// # Errors
+/// Returns a [`crate::error::UnifiedError`] when the checkout fails. The
+/// existence probe itself cannot fail the call: a failing `show-ref` is read as
+/// "the branch is not there".
 pub fn create_autopilot_branch(
     workspace: &Path,
     task_id: &str,
 ) -> Result<String, crate::error::UnifiedError> {
-    let branch_name = format!("rad-autopilot-{}", task_id);
+    let branch_name = format!("rad-autopilot-{task_id}");
     // Check if branch already exists
     let exists = run_git_cmd(
         workspace,
-        &[
-            "show-ref",
-            "--verify",
-            &format!("refs/heads/{}", branch_name),
-        ],
+        &["show-ref", "--verify", &format!("refs/heads/{branch_name}")],
     )
     .is_ok();
     if exists {
@@ -43,6 +46,11 @@ pub fn create_autopilot_branch(
     Ok(branch_name)
 }
 
+/// Stages everything and commits it as a checkpoint, returning the new commit.
+/// The commit is `--allow-empty`, so a checkpoint with no changes still exists.
+///
+/// # Errors
+/// Returns a [`crate::error::UnifiedError`] when staging or committing fails.
 pub fn create_checkpoint(
     workspace: &Path,
     message: &str,
@@ -50,12 +58,16 @@ pub fn create_checkpoint(
     // 1. Stage all changes
     run_git_cmd(workspace, &["add", "."])?;
     // 2. Commit with checkpoint message
-    let commit_msg = format!("rad-autopilot: checkpoint {}", message);
+    let commit_msg = format!("rad-autopilot: checkpoint {message}");
     run_git_cmd(workspace, &["commit", "-m", &commit_msg, "--allow-empty"])?;
     // 3. Return the commit SHA
     get_head_sha(workspace)
 }
 
+/// Resets the workspace hard to `target_commit` and removes untracked files.
+///
+/// # Errors
+/// Returns a [`crate::error::UnifiedError`] when the reset or the clean fails.
 pub fn rollback_to_checkpoint(
     workspace: &Path,
     target_commit: &str,
@@ -67,6 +79,11 @@ pub fn rollback_to_checkpoint(
     Ok(())
 }
 
+/// Returns the commit `HEAD` points at.
+///
+/// # Errors
+/// Returns a [`crate::error::UnifiedError`] when `git rev-parse HEAD` fails,
+/// which includes a repository with no commit yet.
 pub fn get_head_sha(workspace: &Path) -> Result<String, crate::error::UnifiedError> {
     run_git_cmd(workspace, &["rev-parse", "HEAD"])
 }

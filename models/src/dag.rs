@@ -24,6 +24,10 @@ impl Dag {
         Self::default()
     }
 
+    /// Appends a node of `node_type` under `parent_id` and returns its new id.
+    ///
+    /// # Errors
+    /// Returns an error when `parent_id` names no node in the graph.
     pub fn create_node(&mut self, parent_id: &str, node_type: &str) -> Result<String, String> {
         let mut parent_ids = Vec::new();
         if !parent_id.is_empty() {
@@ -50,6 +54,10 @@ impl Dag {
         Ok(new_id)
     }
 
+    /// Replaces a node's text.
+    ///
+    /// # Errors
+    /// Returns an error when `node_id` names no node in the graph.
     pub fn set_node_text(&mut self, node_id: &str, text: &str) -> Result<(), String> {
         let node = self
             .nodes
@@ -59,6 +67,12 @@ impl Dag {
         Ok(())
     }
 
+    /// Replaces `node_ids` with one node carrying `summary_text`, and returns
+    /// the new node's id.
+    ///
+    /// # Errors
+    /// Returns an error when `node_ids` is empty, or when any of them names no
+    /// node in the graph.
     pub fn merge_nodes(
         &mut self,
         node_ids: &[String],
@@ -133,6 +147,10 @@ impl Dag {
         }
     }
 
+    /// Removes a node from the graph.
+    ///
+    /// # Errors
+    /// Returns an error when `node_id` names no node in the graph.
     pub fn delete_node(&mut self, node_id: &str) -> Result<(), String> {
         if !self.nodes.contains_key(node_id) {
             return Err(format!("Node '{node_id}' not found"));
@@ -151,6 +169,10 @@ impl Dag {
         Ok(())
     }
 
+    /// Sets a node's semantic references, or clears them with `None`.
+    ///
+    /// # Errors
+    /// Returns an error when `node_id` names no node in the graph.
     pub fn set_node_semantic_references(
         &mut self,
         node_id: &str,

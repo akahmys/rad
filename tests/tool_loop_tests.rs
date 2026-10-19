@@ -62,7 +62,7 @@ fn perms() -> PermissionConfig {
 /// caller so multiple calls can simulate independent sessions recovering
 /// the same conversation history (same shape as `hitl_tests.rs` and
 /// `self_healing_core_auto_tests.rs`; there is no host-side built-in-tool
-/// fallback left to lean on — see PLANS.md — so tool calls must resolve to
+/// fallback left to lean on — see ROADMAP.md — so tool calls must resolve to
 /// an actually-registered provider).
 fn run_session(
     turns: Vec<String>,

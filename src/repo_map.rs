@@ -2,6 +2,11 @@ use std::fs;
 use std::path::Path;
 use tree_sitter::{Node, Parser};
 
+/// Walks `workspace_path` and returns a textual map of the symbols it finds.
+///
+/// # Errors
+/// Returns an error when the Rust grammar cannot be set on the parser, or when
+/// walking the tree fails.
 pub fn extract_repo_map(workspace_path: &Path) -> Result<String, String> {
     let mut parser = Parser::new();
     parser
@@ -30,7 +35,7 @@ fn visit_dirs(
         .collect::<Vec<_>>();
 
     // 順序を安定させるためにソート
-    entries.sort_by_key(|e| e.path());
+    entries.sort_by_key(std::fs::DirEntry::path);
 
     for entry in entries {
         let path = entry.path();
@@ -68,7 +73,7 @@ fn process_rust_file(path: &Path, rel_path: &Path, parser: &mut Parser) -> Resul
     let mut cursor = root.walk();
     for child in root.children(&mut cursor) {
         if let Some(sig) = get_signature(&child, &code) {
-            signatures.push(format!("  {}", sig));
+            signatures.push(format!("  {sig}"));
         }
     }
 
@@ -99,7 +104,7 @@ fn get_signature(node: &Node, code: &str) -> Option<String> {
 
     if let Some(pos) = text.find('{') {
         let sig = text[..pos].trim();
-        let cleaned = sig.lines().map(|l| l.trim()).collect::<Vec<_>>().join(" ");
+        let cleaned = sig.lines().map(str::trim).collect::<Vec<_>>().join(" ");
         Some(cleaned)
     } else {
         let sig = text.lines().next().unwrap_or(text).trim();

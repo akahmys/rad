@@ -13,6 +13,12 @@ use crate::process::RunningProcess;
 use crate::subsystems::{DagSubsystem, FsSubsystem, NetworkSubsystem, ProcessSubsystem};
 
 impl WasmRuntime {
+    /// Builds a `WasmRuntime`: engine, component, linker and instance.
+    ///
+    /// # Errors
+    /// Returns an error when the engine cannot be created, the component at
+    /// `wasm_path` cannot be loaded, a linker binding fails to resolve, or the
+    /// component cannot be instantiated.
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         name: String,
@@ -54,11 +60,11 @@ impl WasmRuntime {
         match role.as_str() {
             "orchestrator" => {
                 bindings::rad_orchestrator::RadOrchestrator::add_to_linker(&mut linker, |s| s)
-                    .map_err(|e| format!("Linker error RadOrchestrator: {e}"))?
+                    .map_err(|e| format!("Linker error RadOrchestrator: {e}"))?;
             }
             "tool-provider" => {
                 bindings::rad_tool_provider::RadToolProvider::add_to_linker(&mut linker, |s| s)
-                    .map_err(|e| format!("Linker error RadToolProvider: {e}"))?
+                    .map_err(|e| format!("Linker error RadToolProvider: {e}"))?;
             }
             _ => bindings::RadExtension::add_to_linker(&mut linker, |s| s)
                 .map_err(|e| format!("Linker error RadExtension: {e}"))?,
@@ -118,19 +124,19 @@ impl WasmRuntime {
                 orchestrator = Some(
                     bindings::rad_orchestrator::RadOrchestrator::new(&mut store, &instance)
                         .map_err(|e| format!("Failed to create orchestrator bindings: {e}"))?,
-                )
+                );
             }
             "tool-provider" => {
                 tool_provider = Some(
                     bindings::rad_tool_provider::RadToolProvider::new(&mut store, &instance)
                         .map_err(|e| format!("Failed to create tool-provider bindings: {e}"))?,
-                )
+                );
             }
             _ => {
                 extension = Some(
                     bindings::RadExtension::new(&mut store, &instance)
                         .map_err(|e| format!("Failed to create legacy bindings: {e}"))?,
-                )
+                );
             }
         }
 

@@ -2,6 +2,9 @@ use crate::config::PermissionConfig;
 use crate::ipc::RasRpcCommand;
 use std::path::{Path, PathBuf};
 
+#[cfg(test)]
+mod tests;
+
 fn clean_path(path: &Path) -> PathBuf {
     let mut components = Vec::new();
     for component in path.components() {
@@ -32,10 +35,15 @@ fn clean_path(path: &Path) -> PathBuf {
     components.iter().collect::<PathBuf>()
 }
 
+/// Expands `~`, resolves `path` against `workspace` when it is relative, and
+/// canonicalises as much of it as exists. A path that does not exist yet is
+/// resolved as far as its nearest existing ancestor, so it can still be checked
+/// against the sandbox.
+#[must_use]
 pub fn canonicalize_path(path: &Path, workspace: &Path) -> PathBuf {
     let expanded = crate::config::expand_tilde(&path.to_string_lossy());
     let absolute_target = if expanded.is_absolute() {
-        expanded.to_path_buf()
+        expanded.clone()
     } else {
         workspace.join(&expanded)
     };
@@ -84,7 +92,7 @@ fn has_path_permission(path: &Path, allowed_patterns: &[String], workspace: &Pat
         }
         let expanded_pattern = crate::config::expand_tilde(pattern);
         let absolute_pattern = if expanded_pattern.is_absolute() {
-            expanded_pattern.to_path_buf()
+            expanded_pattern.clone()
         } else {
             workspace.join(&expanded_pattern)
         };
@@ -116,12 +124,8 @@ fn has_path_permission(path: &Path, allowed_patterns: &[String], workspace: &Pat
             }
         };
 
-        let target_str = canonical_target.to_string_lossy();
-        let is_rad_config = target_str.contains(".rad/") || target_str.contains(".rad");
         if canonical_target.starts_with(&canonical_pattern)
-            && (canonical_target.starts_with(&canonical_workspace)
-                || is_rad_config
-                || pattern == "*")
+            && canonical_target.starts_with(&canonical_workspace)
         {
             return true;
         }
@@ -199,14 +203,6 @@ pub fn check_permissions(
             Ok(())
         }
         RasRpcCommand::FileRead { path } | RasRpcCommand::ListDir { path } => {
-            let canonical_target = canonicalize_path(path, workspace);
-            let target_str = canonical_target.to_string_lossy();
-            if target_str.contains(".rad/config.json")
-                || target_str.contains(".rad/rad.json")
-                || target_str.contains(".rad")
-            {
-                return Ok(());
-            }
             if !has_path_permission(path, &perms.fs_read_allow, workspace) {
                 return Err(format!(
                     "File permission denied: read access to '{}' is not allowed",

@@ -78,8 +78,7 @@ pub(crate) fn open_process(
     // Spawn process
     let ts = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
+        .map_or(0, |d| d.as_nanos());
     let call_id = format!("wasm_proc_{ts}");
     let mut running = state.process_manager.spawn_bash_process(
         &expanded_command,

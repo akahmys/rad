@@ -67,7 +67,7 @@ impl super::FsSandbox {
     pub fn resolve_target_path(&self, raw_path: &Path) -> Result<PathBuf, String> {
         let expanded = crate::config::expand_tilde(&raw_path.to_string_lossy());
         let absolute = if expanded.is_absolute() {
-            expanded.to_path_buf()
+            expanded.clone()
         } else {
             let abs_workspace = if self.workspace_dir.is_absolute() {
                 self.workspace_dir.clone()
@@ -108,7 +108,7 @@ impl super::FsSandbox {
             let pattern_buf = PathBuf::from(pattern);
             let expanded_pattern = crate::config::expand_tilde(&pattern_buf.to_string_lossy());
             let absolute_pattern = if expanded_pattern.is_absolute() {
-                expanded_pattern.to_path_buf()
+                expanded_pattern.clone()
             } else {
                 self.workspace_dir.join(&expanded_pattern)
             };

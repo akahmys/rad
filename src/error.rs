@@ -31,6 +31,8 @@ pub enum UnifiedError {
 }
 
 impl UnifiedError {
+    /// The severity tier this error belongs to.
+    #[must_use]
     pub fn error_level(&self) -> ErrorLevel {
         match self {
             UnifiedError::L1 { .. } => ErrorLevel::L1,
@@ -39,10 +41,16 @@ impl UnifiedError {
         }
     }
 
+    /// Serialises to JSON. A serialisation failure is itself rendered as an
+    /// L1 JSON error rather than propagated, so this cannot fail.
+    #[must_use]
     pub fn to_json_string(&self) -> String {
         serde_json::to_string(self).unwrap_or_else(|e| format!("{{\"level\":\"L1\",\"payload\":{{\"message\":\"Serialization failed: {e}\",\"category\":\"Internal\"}}}}"))
     }
 
+    /// Parses what [`Self::to_json_string`] writes, or `None` when `s` is not
+    /// one of these errors.
+    #[must_use]
     pub fn from_json_string(s: &str) -> Option<Self> {
         serde_json::from_str(s).ok()
     }

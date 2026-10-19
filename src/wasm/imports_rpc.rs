@@ -9,6 +9,9 @@
 use crate::wasm::{WasmState, bindings, permissions, rpc};
 use wasmtime_wasi::WasiView;
 
+#[cfg(test)]
+mod tests;
+
 impl bindings::wit::Host for WasmState {}
 
 impl bindings::RadExtensionImports for WasmState {
@@ -21,7 +24,10 @@ impl bindings::RadExtensionImports for WasmState {
         permissions::check_permissions(&rpc_cmd, &self.permissions, self.sandbox.workspace_dir())
             .map_err(|e| format!("Permission denied in extension '{}': {e}", self.name))?;
 
-        let orchestrator = self.orchestrator.as_ref().and_then(|w| w.upgrade());
+        let orchestrator = self
+            .orchestrator
+            .as_ref()
+            .and_then(std::sync::Weak::upgrade);
 
         let result = rpc::execute_rpc_command(
             &rpc_cmd,

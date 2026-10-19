@@ -16,7 +16,7 @@ use crate::kernel::shared::KernelShared;
 use serde_json::Value;
 
 /// `<module>.tools.list` — takes no payload, returns `{"tools": [...]}` in the
-/// OpenAI function-tool shape the LLM connector already expects.
+/// `OpenAI` function-tool shape the LLM connector already expects.
 fn list_method(module: &str) -> String {
     format!("{module}.tools.list")
 }

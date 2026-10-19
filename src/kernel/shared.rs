@@ -66,7 +66,7 @@ pub struct KernelShared {
     /// conversation to build a request and stage 8 must not leave that in the
     /// host — the alternative was pulling stage 9 forward, which the DAG's
     /// entanglement with snapshots and rollback makes a much larger step
-    /// (PLANS.md, AWU 980's open question).
+    /// (ROADMAP.md, AWU 980's open question).
     ///
     /// `Option` because a kernel can be built without one: every module test in
     /// `tests/` does, and none of them needs a conversation.

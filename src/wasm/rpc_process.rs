@@ -39,10 +39,7 @@ pub(crate) fn request_approval(desc: &str) -> Result<(), String> {
         return Ok(());
     }
 
-    print!(
-        "\n[Privileged Operation Request] {}\nApprove this action? (y/N): ",
-        desc
-    );
+    print!("\n[Privileged Operation Request] {desc}\nApprove this action? (y/N): ");
     let _ = std::io::stdout().flush();
 
     let mut input = String::new();
@@ -189,7 +186,7 @@ fn monitor_single_process_tick(
             if is_timeout {
                 proc.kill_group();
                 let _ = event_tx.send(RasCoreEvent::StreamTimeout {
-                    target: format!("process_{}", pgid),
+                    target: format!("process_{pgid}"),
                     duration_ms: match policy {
                         crate::ipc::TimeoutPolicy::Dynamic {
                             heartbeat_timeout_ms,

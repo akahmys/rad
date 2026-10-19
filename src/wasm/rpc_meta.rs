@@ -5,6 +5,11 @@ use crate::wasm::rpc::RpcContext;
 mod tests;
 
 /// Handles meta/orchestration commands that are not specific to one subsystem.
+///
+/// # Errors
+/// Returns an error when the orchestrator is unavailable, when a human
+/// declines an approval prompt, when the command is one no module or extension
+/// provides, or when the module or extension it routes to returns one.
 pub fn handle_meta(cmd: &RasRpcCommand, ctx: &RpcContext<'_>) -> Result<serde_json::Value, String> {
     match cmd {
         RasRpcCommand::CompleteTask => {
@@ -250,6 +255,8 @@ fn extension_config_json(
     cfg.extensions
         .iter()
         .find(|e| e.name == caller_name)
-        .map(|e| serde_json::Value::Object(e.config.clone().into_iter().collect()))
-        .unwrap_or_else(|| serde_json::Value::Object(serde_json::Map::new()))
+        .map_or_else(
+            || serde_json::Value::Object(serde_json::Map::new()),
+            |e| serde_json::Value::Object(e.config.clone().into_iter().collect()),
+        )
 }

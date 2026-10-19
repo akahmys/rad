@@ -124,7 +124,7 @@ fn opposite_lock_orders_across_two_threads_deadlock() {
         "expected both directions to wedge; a_done={a_done} b_done={b_done}. \
          If both finished, the kernel no longer holds a module's lock across a \
          nested call and this hazard is closed — delete the test and the note \
-         in PLANS.md that defers it."
+         in ROADMAP.md that defers it."
     );
 }
 

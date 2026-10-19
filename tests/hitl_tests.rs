@@ -45,7 +45,7 @@ fn run_mock_http_server(
 /// the real `Orchestrator::run_task` — the same shape as
 /// `self_healing_core_auto_tests.rs`. A hand-rolled single-`WasmRuntime`
 /// setup can't exercise a real tool call at all: there is no host-side
-/// built-in-tool fallback left (removed as dead code — see PLANS.md), so
+/// built-in-tool fallback left (removed as dead code — see ROADMAP.md), so
 /// "bash"/"execute" must resolve to an actual registered tool provider,
 /// which requires the runtimes to be wired through a real `Orchestrator`.
 fn run_hitl_task(

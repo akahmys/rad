@@ -226,6 +226,38 @@ If settings are omitted from the config file, the Core automatically applies the
 | `extensions[].permissions` | Deny all if omitted | Extensions default to denying all filesystem/execution/network actions unless explicitly granted. |
 | `extensions[].config` | Empty object (`{}`) | Extension-specific configuration passed straight through to the Extension, uninterpreted by the Core. |
 
+### 1.5 What the permission lists mean
+
+`fs_read_allow` and `fs_write_allow` gate the `FileRead`, `ListDir`,
+`FileWrite`, `FileEditPatch` and `OpenFile` RPCs an Extension makes. A path is
+allowed when it matches one of the patterns **and** resolves to somewhere under
+`core.workspace_dir`. Both conditions apply, which has consequences worth
+stating:
+
+- `"*"` allows everything, and it is the **only** pattern that reaches outside
+  the workspace.
+- A pattern naming a directory outside the workspace grants nothing, because the
+  containment condition still fails. Putting `"~/.rad"` in `fs_read_allow` does
+  not make `~/.rad/config.json` readable; only `"*"` does (ADR-0002).
+- A relative pattern resolves against the workspace, and `~` is expanded.
+- Paths are canonicalised before comparison, so a symlink inside the workspace
+  pointing out of it is refused however the path is spelled.
+- An omitted `permissions` block denies every filesystem action, per the table
+  above.
+
+**There is no exemption for `rad`'s own files.** Until AWU 996 any path whose
+text contained `.rad` was readable whatever the lists said, which let `.radicle`
+and `not.radical` through as well. That is gone (ADR-0002).
+
+**A command the gate does not name is permitted.** The gate decides on the RPCs
+it matches and allows the rest.
+
+**These lists are a guard rail, not a containment boundary.** A kernel module
+reaches the filesystem through its WASI preopens without passing this gate at
+all, and an MCP server runs as an unsandboxed OS process
+([ARCHITECTURE.md](ARCHITECTURE.md) §1.1). Do not rely on them to catch a
+mistake.
+
 ---
 
 ## 2. Directory Layout

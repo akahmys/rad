@@ -53,7 +53,7 @@ fn test_core_auto_self_healing_integration() {
     // `execute` (not `bash`) matches the tool `mcp-tool-provider` actually
     // advertises in `RAD_TEST_PORT` test mode — see the extensions list
     // below. There is no host-side "built-in tool" fallback for unmatched
-    // tool names (removed as dead/unreachable code; see PLANS.md), so the
+    // tool names (removed as dead/unreachable code; see ROADMAP.md), so the
     // tool name here must be one a registered tool-provider really serves.
     let turn1 = "data: {\"choices\":[{\"delta\":{\"tool_calls\":[\
                  {\"index\":0,\"id\":\"call_panic\",\"type\":\"function\",\"function\":{\"name\":\"execute\",\"arguments\":\"{\\\"command\\\":\\\"echo CRASH_WASM; sleep 1\\\"}\"}}\
@@ -165,7 +165,7 @@ fn test_core_auto_self_healing_integration() {
     let mut completed = false;
     // 8s (not the original 5s): this test now also registers
     // mcp-tool-provider (needed once the host-side built-in-tool fallback
-    // was removed — see PLANS.md), so the self-healing retry recompiles
+    // was removed — see ROADMAP.md), so the self-healing retry recompiles
     // one more Wasm component than before, occasionally pushing a cold
     // run past a tighter deadline under load.
     while start_time.elapsed() < Duration::from_secs(30) {

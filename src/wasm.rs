@@ -108,6 +108,13 @@ pub struct WasmRuntime {
 }
 
 impl WasmRuntime {
+    /// Dispatches a core event into the component. A `tool-provider`,
+    /// `context-tools` or `web-access` role takes no events and returns `Ok`.
+    ///
+    /// # Errors
+    /// Returns an error when the task has been aborted, when the guest traps,
+    /// when the guest itself returns one, or when the role's bindings are
+    /// missing from the component.
     pub fn on_event(&mut self, event: &RasCoreEvent) -> Result<(), String> {
         if self.store.data().is_aborted() {
             return Err("Task aborted by user".to_string());
@@ -151,6 +158,11 @@ impl WasmRuntime {
         state.event_tx = event_tx;
     }
 
+    /// Asks the component for its tool manifest, as a JSON string.
+    ///
+    /// # Errors
+    /// Returns an error when the guest traps or returns one, or when the
+    /// component exports no tool-provider bindings.
     pub fn get_tools(&mut self) -> Result<String, String> {
         let ext_name = self.store.data().name.clone();
         if let Some(ref provider) = self.tool_provider {
@@ -162,6 +174,13 @@ impl WasmRuntime {
         }
     }
 
+    /// The seam an extension passes through on its way to being a module.
+    ///
+    /// # Errors
+    /// Always returns an error naming `method`. Nothing implements this any
+    /// more — `context-tools` was the last role that did, and it became a
+    /// kernel module in AWU 957 — so reaching here means no module provides the
+    /// method, and the error is what makes that visible instead of silent.
     pub fn call_extension_method(
         &mut self,
         method: &str,

@@ -15,6 +15,13 @@ impl Pid {
 }
 
 #[cfg(unix)]
+/// Sends `SIGKILL` to the process group, then waits up to 100 ms for it to go.
+///
+/// # Errors
+/// Returns `Ok` unconditionally today. The signal's own failure is discarded on
+/// purpose — a group that is already gone is the outcome this wants — and the
+/// `Result` is kept so callers handle it uniformly with the rest of `sys`. See
+/// `ROADMAP.md` §4: a `Result` that cannot fail is on the list to settle.
 pub fn kill_process_group(pgid: Pid) -> Result<(), String> {
     use nix::sys::signal::{Signal, killpg};
     use nix::unistd::Pid as NixPid;

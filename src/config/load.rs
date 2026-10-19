@@ -62,6 +62,14 @@ fn discover_config_path(explicit_path: Option<&str>) -> Option<PathBuf> {
 }
 
 /// Load configuration by merging base config with local config if it exists and applying env overrides.
+///
+/// # Errors
+/// Returns a [`crate::error::UnifiedError`] when the project or explicitly
+/// named configuration file cannot be read, or when it is not valid JSONC.
+///
+/// The user's global `~/.rad/config.json` is treated differently on purpose:
+/// a read or parse failure there is ignored and the file skipped, so a
+/// malformed global config does not stop `rad` from starting.
 pub fn load_config(explicit_path: Option<&str>) -> Result<Config, crate::error::UnifiedError> {
     let mut base_val = serde_json::Value::Object(serde_json::Map::new());
 
@@ -78,9 +86,7 @@ pub fn load_config(explicit_path: Option<&str>) -> Result<Config, crate::error::
     let config_path = discover_config_path(explicit_path);
     if let Some(path) = config_path {
         // If config_path is the same as global config, skip duplicate read
-        let is_global = super::global_config_path()
-            .map(|h| h == path)
-            .unwrap_or(false);
+        let is_global = super::global_config_path().is_some_and(|h| h == path);
 
         if !is_global {
             let content = fs::read_to_string(&path).map_err(|e| {

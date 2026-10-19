@@ -23,7 +23,7 @@ pub(crate) fn execute_tool_text(
     let kernel = state
         .orchestrator
         .as_ref()
-        .and_then(|w| w.upgrade())
+        .and_then(std::sync::Weak::upgrade)
         .and_then(|orch| orch.kernel.lock().clone());
     if let Some(kernel) = kernel
         && let Some(result) = crate::kernel::tools::execute(&kernel, &name, &arguments)
@@ -88,7 +88,11 @@ fn execute_tool_unverified(
     );
     let mut provider_opt = None;
 
-    if let Some(orchestrator) = state.orchestrator.as_ref().and_then(|w| w.upgrade()) {
+    if let Some(orchestrator) = state
+        .orchestrator
+        .as_ref()
+        .and_then(std::sync::Weak::upgrade)
+    {
         // Find the tool provider runtime
         let runtimes = {
             let guard = orchestrator.wasm_runtime.lock();
@@ -117,13 +121,10 @@ fn execute_tool_unverified(
         }
     }
 
-    let provider_arc = match provider_opt {
-        Some(arc) => arc,
-        None => {
-            return Err(format!(
-                "Tool '{name}' is not a valid built-in tool and no registered tool provider handled it"
-            ));
-        }
+    let Some(provider_arc) = provider_opt else {
+        return Err(format!(
+            "Tool '{name}' is not a valid built-in tool and no registered tool provider handled it"
+        ));
     };
     let mut provider = provider_arc.lock();
 

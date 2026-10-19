@@ -175,7 +175,7 @@ pub enum RasRpcCommand {
     /// string, so an extension can be configured without the host needing
     /// to know anything about the shape of that configuration.
     GetExtensionConfig,
-    /// Log a structured event with a trace_id across Wasm boundaries.
+    /// Log a structured event with a `trace_id` across Wasm boundaries.
     LogTracedEvent {
         trace_id: String,
         module: String,

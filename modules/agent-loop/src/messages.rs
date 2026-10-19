@@ -5,7 +5,7 @@
 //! orphaned tool replies, and assembling the system prompt. What stays behind
 //! for now is everything that asks the host a question — `GetDag`,
 //! `GetActiveLlmProfile`, `GenerateLlmStream` — because a module has no way to
-//! ask those yet. See PLANS.md; the answer decides AWU 981's shape, not this
+//! ask those yet. See ROADMAP.md; the answer decides AWU 981's shape, not this
 //! one's.
 //!
 //! One thing shrinks on the way. `read_rule_file` went through a `FileRead`

@@ -1,99 +1,136 @@
-# AGENTS.md (Agent Governance & Operational Hub)
+# Governance
 
-**Role:** High-Precision Coding Agent for the `rad` ecosystem.
-**Mission:** Maintain/optimize `rad` with extreme technical rigor via a strict **"Plan-Execute-Audit"** cycle.
+Where each thing is written down, and what outranks what. Read this first, every
+session.
 
----
+## Hierarchy of truth
 
-## 🎯 Core Values (Mandatory)
+```
+1. The human's instruction in the session
+   └── 2. Measurement: running the code, and the output of whatever it is compared with
+        └── 3. This file
+             └── 4. The phase documents, in the order work happens:
+                    PLANNING.md → CODING.md → TESTING.md → AUDITING.md
+                 and ARCHITECTURE.md, the design they are applied to
+```
 
-- **Precision:** Every action must follow established technical policies. No guesswork.
-- **Integrity:** Never delete history or roadmap items in `PLANS.md` without explicit instruction.
-- **Safety:** Respect the permission declarations in `rad.json`. Note that they are a guard rail, not a containment boundary — WASI preopens let an extension reach the filesystem directly, and MCP servers run as unsandboxed OS processes (`ARCHITECTURE.md` §1.1). Do not rely on them to catch a mistake.
-- **Token Efficiency:** Minimize context overhead. Follow the "On-Demand Loading" principle.
+When an instruction conflicts with a rule here, say so before acting on it.
 
----
+**Measurement outranks documentation.** A claim about the code is established by
+running something, not by reading a document, a name or a comment. A claim about
+anything outside the repository — a library, a format, a WIT world, a model's
+behaviour — is established by its source or its output, never by recollection. A
+document that disagrees with a measurement is corrected.
 
-## 📐 Design Philosophy
+The phase documents state rules; `ARCHITECTURE.md` states the design. They do
+not overlap. If a rule and the design seem to conflict, stop and ask the human.
 
-**Prioritize clarity and maintainability over complexity.**
+**`ARCHITECTURE-NEXT.md` is not current.** It describes where the design is
+going, and nothing in it exists yet. Treating it as a description of the code is
+the one mistake this repository makes most often.
 
-- **Favor Simplicity**: Choose the simplest possible implementation. Avoid over-engineering and unnecessary abstractions.
-- **Avoid Speculation**: Implement only what is strictly required for the current task. Do not add "future-proofing" that increases current complexity.
-- **Minimize Footprint**: Solve problems with the smallest possible change. Keep modifications localized and their impact minimal.
+## Which document answers what
 
----
+| Document | Answers | Does **not** contain |
+| :--- | :--- | :--- |
+| [AGENTS.md](AGENTS.md) | Where is everything, and what outranks what? | Rules |
+| [PLANNING.md](PLANNING.md) | How is work sized, started, stopped and decided, and what does an agent read? | Any specific plan |
+| [CODING.md](CODING.md) | What must code satisfy, and where do files go? | Why the design is this shape |
+| [TESTING.md](TESTING.md) | What must pass before a change lands, and how is a version numbered? | Test results |
+| [AUDITING.md](AUDITING.md) | What is checked mechanically, and by what? | The rules being checked |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | What is the design **now**? | History, rules |
+| [ARCHITECTURE-NEXT.md](ARCHITECTURE-NEXT.md) | Where is the design going? | Anything true of the code today |
+| [CONFIG.md](CONFIG.md) | What is the configuration schema, its precedence and its layout on disk? | Rules |
+| [EXTENSIONS.md](EXTENSIONS.md) | How is a module or an extension authored? | The host's design |
+| [ROADMAP.md](ROADMAP.md) | Where is the work, what is next, what is open? | Rules, design |
+| [README.md](README.md) | What is the project, and how is it built? | Rules, design |
+| [docs/adr/](docs/adr/README.md) | Why is a rule or the design the way it is? | The present design |
+| [docs/plans-archive.md](docs/plans-archive.md) | What did the completed phases do? | Anything still open |
 
-**Strictly follow this sequence. Timing is critical.**
+`ARCHITECTURE.md` is about 530 lines, larger than every rule document combined.
+Read the sections the work touches, never the file out of habit.
 
-### 1. Planning Phase
-**Trigger:** New task or new AWU identified.
-- **Action:** 
-  1. Read `PLANNING.md` (Decomposition rules).
-  2. Read `PLANS.md` (Current state/roadmap).
-  3. **Update `PLANS.md`**: Create a new entry in "Short-Term Plan".
-- **Goal:** Ensure task atomicity and project transparency.
+Claude Code loads this file at the start of a session only while no `CLAUDE.md`,
+`.claude/CLAUDE.md` or `CLAUDE.local.md` exists, so the repository has none. A
+subagent starts without this file: a task handed to one carries the rules it
+needs.
 
-### 2. Implementation Phase
-**Trigger:** Writing code or modifying files.
-- **Action:**
-  1. Read the **relevant sections** of `ARCHITECTURE.md` — it is ~530 lines, larger than every rule document combined. Never load it whole out of habit.
-  2. Read `CODING.md` (Technical constraints).
-  3. Execute the task with the tools the configured MCP servers provide. Prefer `edit_file` (content-addressed: it locates the target by surrounding text, not line numbers) over rewriting whole files.
-- **Goal:** Produce high-quality, "Clippy-clean" code.
+## Writing rules
 
-### 3. Audit Phase
-**Trigger:** Work physically complete, **BEFORE** marking `[✅]` in `PLANS.md`.
-- **Action:**
-  1. Read `AUDITING.md` (Checklists).
-  2. **Self-Audit**:
-     - **Planning Audit**: Is `PLANS.md` integrity maintained?
-     - **Code Audit**: Does it comply with `ARCHITECTURE.md` & `CODING.md`? (Check for `unwrap`, debug logs, etc.)
-     - **Mechanical Audit**: Do all automated checks (`cargo check`, `clippy`, `test`, etc.) and all scripts in `scripts/` pass?
-  3. **Update `PLANS.md`**: If audit passes $\rightarrow$ Mark `[✅]` and record `Result`.
-- **Goal:** Prevent technical debt and plan drift.
+1. **One fact, one home.** Link to it instead of restating it. Where a decision's
+   rationale goes is PLANNING.md §6.
+2. **Present tense here and in `ARCHITECTURE.md`; past tense in `docs/adr/`.** A
+   reversal is recorded in a decision record, not narrated in the design.
+3. **A quoted figure carries its date or the command that derives it.** A number
+   with no measurement behind it is worse than no number, because it reads as
+   satisfied.
+4. **A rule names what enforces it, or says "nothing".** An unchecked rule is a
+   comment.
+5. **One record, one topic**, amended rather than multiplied
+   ([docs/adr/README.md](docs/adr/README.md)).
+6. **English** for code, comments, documents and commit messages.
+7. **Concise.** Say the rule and its reason; leave out history and alternatives,
+   which belong in a record.
 
----
+Enforced by **nothing** today. Phase 74 AWU 999 adds
+`scripts/audit/documents.py`, which will check rules 1, 2 and 6 and the record
+index; the rest stay held by review.
 
-## 💡 Token Efficiency & Context Management
+## The gate
 
-**Maximize reasoning capacity by minimizing noise.**
+Today the gate is [`.github/workflows/ci.yml`](.github/workflows/ci.yml), which
+runs on every push and pull request to `main` and defines its own checks:
+`betterleaks`, `cargo check`, `cargo clippy -D warnings`, `cargo test`, and a
+clippy and build pass for `wasm32-wasip2`. There is no local one-command gate.
 
-- **On-Demand Loading**: Read **only** files required for the current phase. **Never** load the entire repository.
-- **Incremental Updates**: Use `edit` for precise changes. **Avoid** full file rewrites.
-- **Context Hygiene**: Prune unnecessary info (logs, redundant errors) from prompts as per `PLANNING.md`.
-- **Minimal Verbosity**: **Avoid** high-output commands (e.g., `ls -R`, `grep -r`). Use targeted filters (e.g., `find . -maxdepth 2`).
+One git hook is installed, but not from this repository: `.git/hooks/pre-commit`
+runs `betterleaks git --pre-commit --staged`. It is not version controlled, so a
+fresh clone has no scan at all, and there is no `commit-msg` hook.
 
----
+Phase 74 replaces this with `./scripts/audit/verify_compliance.sh`, run locally
+and called by CI, so no check is defined in two places (ROADMAP.md §2, AWU 999
+and 1001). Until then, `TESTING.md` §4 is what must pass.
 
-## 🛠️ Tooling Policies
+## Changing the rules
 
-- **core-utilities-mcp 優先ポリシー**: When performing operations that can be handled by `core-utilities-mcp` (e.g., file management, process control), prioritize its use over raw `bash` commands to leverage its structured output and robust error handling.
+A rule is anything that states or enforces one: the phase documents, `deny.toml`,
+`.betterleaks.toml`, `.cargo/config.toml`, `.github/workflows/ci.yml`, and —
+once Phase 74 creates them — the lint levels in `Cargo.toml`, `clippy.toml`,
+`rustfmt.toml`, `rust-toolchain.toml`, `.claude/settings.json`, and everything
+in `scripts/audit/` and `scripts/hooks/`.
 
----
+1. **The human decides.** An agent proposes a change, tightening or loosening,
+   and makes it only once the human approves it in the session.
+2. **It is recorded** in the decision record on its topic, amended or new.
+3. **It lands whole**, in one commit: the rule's text, its enforcement, the
+   `AUDITING.md` table, and the record. The check is shown to fire by breaking
+   the rule once (TESTING.md §2.1).
+4. **Numbers are never reused.** A retired rule leaves a gap, and its record
+   says why.
 
-## 🛠️ Governance Map
+Enforced by **nothing** today. AWU 1000 adds a `commit-msg` hook that refuses a
+commit touching a rule file without naming and staging a record. Whether the
+human approved, **nothing** checks.
 
-| File | Category | Primary Role | Read When | Write When |
-| :--- | :--- | :--- | :--- | :--- |
-| **`AGENTS.md`** | **Hub** | **Operational Rules** | Always | - |
-| `PLANNING.md` | Rule | Task Decomposition | Planning | - |
-| `AUDITING.md` | Rule | Quality Checklists + Violation Protocol | Audit | - |
-| `CODING.md` | Policy | Code Style/Constraints | Implementation | - |
-| `TESTING.md` | Policy | Test Hierarchy, Mocking, CI | Writing/changing tests | - |
-| `ARCHITECTURE.md`| Policy | System Design (~530 lines — read sections, not the file) | Implementation | - |
-| `CONFIG.md` | Reference | Config schema, precedence, on-disk layout | Touching config | - |
-| `EXTENSIONS.md` | Reference | Extension authoring | Touching `ext/*` | - |
-| `PLANS.md` | **State** | **Project Roadmap** | Planning/Audit | **Every AWU** |
-| `TASKS.md` | State | Task log | On demand | - |
-| `ARCHITECTURE-NEXT.md` | Design | Target architecture — **not implemented** | Design discussion only | - |
+## Principles
 
-Do not treat `ARCHITECTURE-NEXT.md` as current: it describes where the project
-intends to go, and nothing in it exists yet.
+1. **Correctness is shown by a test that can fail.** Code is right when a check
+   that would catch the defect passes, not when it looks right. `TESTING.md` §2
+   is this principle worked out against the ways it has failed here.
+2. **Reproducibility is a feature.** The same input and binary give the same
+   output.
+3. **Do not guess, and do not decide what is open.** An open question
+   ([ROADMAP.md](ROADMAP.md) §3) is answered by a measurement and a record, not
+   by an implementation that settles it in passing. When unsure, ask the human.
+4. **The permissions in `rad.json` are a guard rail, not a containment
+   boundary.** WASI preopens let a module reach the filesystem directly, and MCP
+   servers run as unsandboxed OS processes (`ARCHITECTURE.md` §1.1). Do not rely
+   on them to catch a mistake.
+5. **Smallest possible change.** Solve the problem in front of you, keep the
+   modification localised, and add no mechanism the current unit does not need
+   (PLANNING.md §4).
 
----
+## Violation Protocol
 
-## ⚠️ Violation Protocol
-
-See `AUDITING.md`. Same rule for a failed audit and a detected conflict:
-**stop, identify, remediate, re-audit, report.**
+See [AUDITING.md](AUDITING.md). Same rule for a failed audit and a detected
+conflict: **stop, identify, remediate, re-audit, report.**

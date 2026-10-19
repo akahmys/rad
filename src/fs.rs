@@ -56,7 +56,7 @@ impl FsSandbox {
             .map_err(|e| crate::error::UnifiedError::l1(e, "Fs"))?;
         if !allowed {
             return Err(crate::error::UnifiedError::l2(
-                format!("Read permission denied for path: {:?}", path),
+                format!("Read permission denied for path: {}", path.display()),
                 "FsPermission",
             ));
         }
@@ -80,7 +80,7 @@ impl FsSandbox {
             .map_err(|e| crate::error::UnifiedError::l1(e, "Fs"))?;
         if !allowed {
             return Err(crate::error::UnifiedError::l2(
-                format!("Read permission denied for path: {:?}", path),
+                format!("Read permission denied for path: {}", path.display()),
                 "FsPermission",
             ));
         }
@@ -88,7 +88,7 @@ impl FsSandbox {
             crate::error::UnifiedError::l1(format!("Failed to read directory: {e}"), "Fs")
         })?;
         Ok(entries
-            .filter_map(|entry| entry.ok())
+            .filter_map(std::result::Result::ok)
             .filter_map(|entry| entry.file_name().into_string().ok())
             .collect())
     }
@@ -108,7 +108,7 @@ impl FsSandbox {
             .map_err(|e| crate::error::UnifiedError::l1(e, "Fs"))?;
         if !allowed {
             return Err(crate::error::UnifiedError::l2(
-                format!("Write permission denied for path: {:?}", path),
+                format!("Write permission denied for path: {}", path.display()),
                 "FsPermission",
             ));
         }
@@ -143,7 +143,7 @@ impl FsSandbox {
             .map_err(|e| crate::error::UnifiedError::l1(e, "Fs"))?;
         if !allowed {
             return Err(crate::error::UnifiedError::l2(
-                format!("Write permission denied for path: {:?}", path),
+                format!("Write permission denied for path: {}", path.display()),
                 "FsPermission",
             ));
         }

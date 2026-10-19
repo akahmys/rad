@@ -2,7 +2,7 @@ use crate::dag::Dag;
 use std::fs;
 use std::path::Path;
 
-/// Saves the session DAG state to the .rad/sessions/<session_id>.json file.
+/// Saves the session DAG state to the .rad/sessions/<`session_id>.json` file.
 ///
 /// # Errors
 ///
@@ -20,7 +20,7 @@ pub fn save_session(workspace: &str, session_id: &str, dag: &Dag) -> Result<(), 
     Ok(())
 }
 
-/// Loads the session DAG state from the .rad/sessions/<session_id>.json file.
+/// Loads the session DAG state from the .rad/sessions/<`session_id>.json` file.
 ///
 /// # Errors
 ///
