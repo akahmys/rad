@@ -133,7 +133,7 @@ lock-order hazard, and there was no `post` target until `agent-loop` existed.
 | 987 | `d805ba0` | feat(modules): ui — the terminal's output half |
 | 988 | `2aba526` | fix(dag): route rollback and session reset through the module |
 | 989 | `d5e21ee` | refactor: one read path and one write path for the conversation |
-| 990 | `PENDING` | refactor: the conversation lives only in modules/dag |
+| 990 | `1addc43` | refactor: the conversation lives only in modules/dag |
 
 Decision (A) and its reasoning now live in `ARCHITECTURE-NEXT.md` §9.3, and the
 lock-order invariant they rest on in §3.6.9 — both are design, not history.
@@ -206,6 +206,42 @@ Two measurements the pass should not re-derive:
   `mcp-tool-provider`, `security-guard`, `skill-tool-provider`) or verification
   results true only at the time. `ARCHITECTURE.md` describes what *is*;
   separating the two needs the 1,118 lines read and judged one entry at a time.
+
+**Consider introducing ADRs in the same pass.** Decide it there rather than
+separately: whether a decision gets its own record changes what the merged
+`ARCHITECTURE.md` has to carry, and which archived entries are worth folding in
+at all.
+
+The case for them is what this phase kept running into. A decision's reasoning
+currently lands in up to four places at once — the commit message, a `PLANS.md`
+entry, a code comment, and a section of `ARCHITECTURE-NEXT.md` — and each time
+the *useful* copy turned out to be somewhere other than where it was written
+first. §3.4.4's limit had to be moved next to the claim it limits. The
+lock-order invariant was a code comment and a test before it was a rule anyone
+writing a module could find (§3.6.9). The verification techniques sat in
+per-AWU prose until they went to `TESTING.md`. None of that is a filing
+accident: there is no place whose job is "this decision, why, and what was
+rejected".
+
+The migration has already produced about a dozen entries in substance, which is
+the best evidence the shape fits:
+
+- One policy hook, inside `modules/mcp`, not five at the host (stage 7)
+- No syscall-level gate, and why watching syscalls defends nothing (§3.4.2)
+- Approach **(C)** for stage 8: `post` and a production drain, async deferred
+- Decision **(A)** for stage 9: the `dag` module owns and persists the graph
+- `dag` required with no fallback, after four divergences (AWU 990)
+- `block_path_patterns` dropped, measured dead before removal (AWU 971)
+- The WIT invariant, narrowed three times, each with the evidence (§9.4)
+
+Each has the shape: the question, the options, what was measured, what follows.
+Each is currently reconstructed by reading a commit message.
+
+**The thing to settle is whether ADRs replace a place or add a fifth one.** A
+fourth home for rationale that removes none of the others would make this worse,
+not better — that is precisely how `PLANS.md` reached 2,488 lines. If they go
+in, `PLANNING.md` §6's routing table gains a row saying what belongs in an ADR
+and what stops going in `PLANS.md` and `ARCHITECTURE.md` as a result.
 
 ### 📌 State at the end of stage 7
 
