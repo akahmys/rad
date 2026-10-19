@@ -219,6 +219,17 @@ lands in the same unit as the script that checks it.
 - [ ] **Accepted when** `./scripts/audit/verify_compliance.sh` ends
       `=== AUDIT PASSED ===`, every rule in `CODING.md` and `TESTING.md` names
       its enforcer or says "nothing", and `ci.yml` defines no check of its own
+      **except the macOS test run**, which exists because a gate on one runner
+      cannot give two platforms (ADR-0004's amendment). The exception was
+      written into this line in AWU 1001 rather than left to be read around:
+      the line was drafted in AWU 991, before the decision that created it.
+
+      All three hold as of AWU 1001. What does **not** gate acceptance is the
+      state of the rule table: 6 of its 40 rows name only a real enforcer, 12
+      name one for part of the rule, and 22 say only "nothing". Closing this
+      phase is a separate step — PLANNING.md section 7 wants a retrospective
+      first, and TESTING.md V2 raises MINOR when it closes — and the human
+      decides whether AWU 1002 onward belong to this phase or the next
 
 ### Phase 72 — Microkernel Migration: DAG/UI extraction and author tooling
 
