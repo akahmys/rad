@@ -1,6 +1,12 @@
-# `rad` Testing Standards
+# Testing
 
-This document defines the testing strategy and standards for the `rad` ecosystem, ensuring high reliability of the Core and correctness of the Extension logic.
+> **Phase: verification.** What must pass before a change lands. The mechanical
+> checks are in [AUDITING.md](AUDITING.md); the rules for the code itself are in
+> [CODING.md](CODING.md).
+
+This document defines the testing strategy and standards for the `rad`
+ecosystem. Section 2 is the part to read first: it is what the project learned
+from tests that passed while the thing they checked was broken.
 
 ## 1. Test Hierarchy
 
@@ -103,55 +109,53 @@ If a test wants a `pub(crate)` item, reach it the way production does, or put th
 test in a companion file inside the crate. Making an item `pub` for a test
 changes the API to fit the test rather than the other way round.
 
-## 3. Mocking Policy
+---
 
-Reliable testing requires isolating the component under test from volatile or complex environmental factors.
+## 3. Rules
 
-### 3.1 Trait-based Substitution (Core)
-The `rad` architecture relies heavily on Rust Traits for subsystem abstraction (e.g., `FsSubsystem`, `ProcessSubsystem`). 
-- **Standard Practice**: When testing Core components that depend on these subsystems, **always** provide a mock implementation of the trait.
-- **Mocking Targets**:
-  - **Network**: Simulate latency, timeouts, and connection failures.
-  - **Filesystem**: Use an in-memory filesystem or a temporary directory to avoid side effects on the host OS.
-  - **Process**: Simulate process spawns, exit codes, and stdout/stderr streams without actually executing shell commands.
+**Every rule names what enforces it, or says "nothing"** (AGENTS.md writing rule
+4). A rule marked **nothing** is held by review.
 
-### 3.2 Wasm Boundary Mocking (Extension)
-When testing Extensions:
-- **Test pure logic directly**: Most extension logic (frontmatter parsing, windowing, context-exhaustion classification, budget scaling) takes plain data in and returns plain data out. Test those functions without a host at all — this is where the bulk of extension coverage should live.
-- **Simulate Events**: Drive an extension end-to-end by injecting `RasCoreEvent` variants and observing the resulting `RasRpcCommand` calls, as `tests/tool_loop_tests.rs` and `tests/circuit_breaker_tests.rs` do with a real runtime plus a mock LLM server.
+| Rule | Requirement | Enforced by |
+| :--- | :--- | :--- |
+| **T1** | A test lives in a companion file — `src/<module>/tests.rs`, declared `#[cfg(test)] mod tests;` by its parent — or in `tests/` for an integration test. Never `#[cfg(test)]` inline in a production file | the gate: every `tests.rs` under `src/` is declared by its parent. 18 of them, all declared. That `#[cfg(test)]` appears in no production file is **nothing** |
+| **T2** | A tolerance is never loosened, and a test never deleted or disabled, without a record (PLANNING.md section 2) | **nothing**; review the diff of every test and tolerance |
+| **T3** | A test is `#[ignore]`d only as `#[ignore = "needs …"]`, naming something the repository does not hold | the gate. There are none today, which is the state the check holds |
+| **T4** | A new test is shown to fail against the defect it guards: break the code, watch it fail, restore (section 2.1). The break is larger than any tolerance the test applies, or it cannot fail | **nothing**. It is the discipline section 2 exists for, and the only thing that can hold it is the unit's own record of having done it |
+| **T5** | A tolerance is a named constant defined once, never a literal at the comparison, so T2's review reads one line | nothing |
+| **T6** | A performance comparison takes the fastest of many runs of each variant, the variants run in turn, each from evicted caches and in a fresh process; it is run twice and states how far the runs agree | nothing. `rad` has no performance suite; the rule is here for when it has one |
+| **T7** | Every crate that reads untrusted input (`UNTRUSTED_INPUT`) has a fuzz target for each way in which it reads it | **nothing**. There is no `fuzz/` directory. Four crates are listed, and whether they get targets is an open question (ROADMAP.md section 3) |
+| **T8** | Every check runs with `--workspace`. Without it cargo selects only the root package and silently skips every test in `ext/` and `models/` — 52 of 149 when this was found | the gate and `ci.yml` both pass `--workspace`; that they keep doing so is **nothing** |
 
 ---
 
-## 4. Test Data Management
+## 4. Before a change lands
 
-Maintaining a consistent and reproducible test state is critical, especially for the DAG-based history.
+| Check | Requirement |
+| :--- | :--- |
+| `./scripts/audit/verify_compliance.sh` | ends `=== AUDIT PASSED ===`. It runs every mechanical check and then the tests. Run it with no edit in flight |
+| `ROADMAP.md` section 1 | overwritten (PLANNING.md section 1) |
 
-### 4.1 DAG (History Graph) Initialization
-- **Scenario-based Construction**: Instead of relying on real user history, tests must explicitly construct the required DAG state.
-- **Helper Functions**: Provide utility functions in test modules to build specific DAG topologies (e.g., `build_linear_history()`, `build_branching_history()`, `build_error_state_history()`).
-- **Snapshot Loading**: For complex scenarios, use small, version-controlled snapshot files that can be loaded into the Core during test setup.
+The gate is the authority. `.github/workflows/ci.yml` still defines its own
+steps; folding it into one call of the gate is AWU 1001 (ROADMAP.md section 2),
+and until then a check can pass locally and differ in CI.
 
-### 4.2 Filesystem & Process State
-- **Ephemeral Environments**: Use `tempfile` for all filesystem-dependent tests to ensure isolation and automatic cleanup.
-- **Deterministic Seeds**: If any testing involves stochastic elements (rarely used), use fixed seeds for reproducibility.
+Three things the gate deliberately does not run, each with its reason and its
+entry in `ROADMAP.md` section 4: `cargo deny check advisories` (36 outstanding,
+and scanning is off by a decision recorded in `deny.toml`), `cargo doc
+-D warnings` (four public doc comments link to private items), and the fuzzer
+(there is none).
 
----
+### 4.1 Running the tests alone
 
-## 5. Continuous Integration
+```bash
+cargo test --workspace --no-fail-fast
+```
 
-`.github/workflows/ci.yml` gates every push and pull request to `main`:
+`--no-fail-fast` matters: fail-fast truncates the count and hides how much
+actually ran (section 2.6).
 
-1. `betterleaks git --redact .` (rules in `.betterleaks.toml`)
-2. `cargo check --workspace --all-targets` (ubuntu / macOS / windows)
-3. `cargo clippy --workspace --all-targets -- -D warnings`
-4. `cargo test --workspace`
-5. Clippy and build for `wasm32-wasip2` across all six extension crates
-
-**`--workspace` is required, not decorative.** Without it cargo selects only the
-root package and silently skips every test in `ext/*` and `models/` — 52 of 149.
-Any locally run check must use it too.
-
-### 5.1 Coverage
+### 4.2 Coverage
 
 There is no coverage measurement today: no `tarpaulin`, `llvm-cov`, or `grcov`
 is configured, and CI has no coverage step. Earlier revisions of this document
@@ -164,4 +168,52 @@ no number, because it reads as satisfied.
 
 ---
 
-**Note**: These standards are mandatory for all contributors to the `rad` ecosystem.
+## 5. Mocking Policy
+
+
+Reliable testing requires isolating the component under test from volatile or complex environmental factors.
+
+### 5.1 Trait-based Substitution (Core)
+The `rad` architecture relies heavily on Rust Traits for subsystem abstraction (e.g., `FsSubsystem`, `ProcessSubsystem`). 
+- **Standard Practice**: When testing Core components that depend on these subsystems, **always** provide a mock implementation of the trait.
+- **Mocking Targets**:
+  - **Network**: Simulate latency, timeouts, and connection failures.
+  - **Filesystem**: Use an in-memory filesystem or a temporary directory to avoid side effects on the host OS.
+  - **Process**: Simulate process spawns, exit codes, and stdout/stderr streams without actually executing shell commands.
+
+### 5.2 Wasm Boundary Mocking (Extension)
+When testing Extensions:
+- **Test pure logic directly**: Most extension logic (frontmatter parsing, windowing, context-exhaustion classification, budget scaling) takes plain data in and returns plain data out. Test those functions without a host at all — this is where the bulk of extension coverage should live.
+- **Simulate Events**: Drive an extension end-to-end by injecting `RasCoreEvent` variants and observing the resulting `RasRpcCommand` calls, as `tests/tool_loop_tests.rs` and `tests/circuit_breaker_tests.rs` do with a real runtime plus a mock LLM server.
+
+---
+
+---
+
+## 6. Test Data Management
+
+
+Maintaining a consistent and reproducible test state is critical, especially for the DAG-based history.
+
+### 6.1 DAG (History Graph) Initialization
+- **Scenario-based Construction**: Instead of relying on real user history, tests must explicitly construct the required DAG state.
+- **Helper Functions**: Provide utility functions in test modules to build specific DAG topologies (e.g., `build_linear_history()`, `build_branching_history()`, `build_error_state_history()`).
+- **Snapshot Loading**: For complex scenarios, use small, version-controlled snapshot files that can be loaded into the Core during test setup.
+
+### 6.2 Filesystem & Process State
+- **Ephemeral Environments**: Use `tempfile` for all filesystem-dependent tests to ensure isolation and automatic cleanup.
+- **Deterministic Seeds**: If any testing involves stochastic elements (rarely used), use fixed seeds for reproducibility.
+
+---
+
+---
+
+## 7. Versions
+
+| Rule | Requirement | Enforced by |
+| :--- | :--- | :--- |
+| **V1** | The version is `0.MINOR.PATCH` | nothing |
+| **V2** | **The template's single-version rule does not transfer yet.** The root package is 0.8.0 and three members are 0.1.0, and there is no `[workspace.package]` to inherit from | **nothing** (ROADMAP.md section 4) |
+| **V3** | `ROADMAP.md` section 5 lists each version with its date and what set it, and its last row is the version `Cargo.toml` states | **nothing**. The phase labels in `docs/plans-archive.md` are not releases and never were (ROADMAP.md section 4) |
+| **V4** | The commit that sets a version passes the gate and carries the tag `v` + the version | nothing. The one tag in the repository, `v0.0.0`, points at a security commit rather than a release |
+| **V5** | 1.0 is the human's decision, recorded in a record | nothing |

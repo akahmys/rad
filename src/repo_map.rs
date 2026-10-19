@@ -34,14 +34,14 @@ fn visit_dirs(
         .filter_map(Result::ok)
         .collect::<Vec<_>>();
 
-    // 順序を安定させるためにソート
+    // Sorted, so the output does not depend on directory order.
     entries.sort_by_key(std::fs::DirEntry::path);
 
     for entry in entries {
         let path = entry.path();
         let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
 
-        // 除外フォルダ
+        // Directories the map skips.
         if name.starts_with('.') || name == "target" || name == "node_modules" {
             continue;
         }

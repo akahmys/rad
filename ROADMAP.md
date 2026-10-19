@@ -11,7 +11,7 @@ implemented. Completed phases and the AWU index are in
 Overwritten at the end of every unit of work (PLANNING.md §1). It is a snapshot,
 not a log; history is in git.
 
-- **Done**: Phase 74 AWU 991–998. The plan state is this file, `AGENTS.md` and
+- **Done**: Phase 74 AWU 991–999. The gate runs. The plan state is this file, `AGENTS.md` and
   `PLANNING.md` are rebuilt around the hierarchy of truth, the four crates that
   escaped `clippy::pedantic` are down from 85 findings to 2 (both parked with a
   reason), the path-and-permission boundary has 30 tests where it had none, the
@@ -20,11 +20,10 @@ not a log; history is in git.
   committed; 995's remainder and 997 are in the working tree. Before that,
   Phase 71 stage 9's moves, AWU 985–990: the DAG and the terminal's output half
   are modules, and the host owns no conversation at all.
-- **Next**: AWU 999 — `TESTING.md`, `AUDITING.md`,
-  `scripts/audit/verify_compliance.sh`, `documents.py`, `paths.py` and ADR-0004.
-  The gate is what turns `workspace.py` and the lint table from scripts into
-  something that runs on every change; until it exists `AGENTS.md` names
-  `ci.yml` as the gate, which is still true.
+- **Next**: AWU 1000 — `scripts/hooks/`, `claude_guard.py`,
+  `.claude/settings.json` and ADR-0005. The gate exists now but nothing runs it
+  on a commit, and the one hook that does run lives in `.git/hooks/`, outside
+  version control, so a fresh clone has no scan at all.
 - **Unresolved problems**: stage 8's `CompleteTask`, which no module owns; the
   release numbering in §5; the known flake in §4.
 
@@ -196,8 +195,10 @@ lands in the same unit as the script that checks it.
       unit: none of its three checks passes yet, and a script with no active
       check is the same comment-shaped rule the table is built to avoid — see
       section 4
-- [ ] AWU 999: `TESTING.md`, `AUDITING.md`,
-      `scripts/audit/verify_compliance.sh`, `documents.py`, `paths.py`, ADR-0004
+- [x] AWU 999: `TESTING.md` rebuilt with T1–T8 and section 4, its section 2 kept
+      byte-identical; `AUDITING.md` rebuilt with a step table derived from the
+      gate; `scripts/audit/verify_compliance.sh` (10 steps), `documents.py`,
+      `paths.py`, and ADR-0004. The gate ends `=== AUDIT PASSED ===`
 - [ ] AWU 1000: `scripts/hooks/`, `claude_guard.py`, `.claude/settings.json`,
       ADR-0005. Note what is already there: `.git/hooks/pre-commit` runs
       `betterleaks git --pre-commit --staged`, but it is not version controlled,

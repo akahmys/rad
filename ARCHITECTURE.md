@@ -354,7 +354,7 @@ Configuration is restricted to a single `rad.json` file so the policy is readabl
 
 `rad` adopts a structured, transactional error-handling architecture across the Core-Extension boundary. Errors are treated as state transitions within the DAG to ensure system consistency and enable autonomous recovery.
 
-#### 5.1.1 The Three Pillars (三つの柱)
+#### 5.1.1 The Three Pillars
 
 1. **Pillar 1: Error Normalization (`UnifiedError`)**
    Every physical error detected by the host core (IO errors, execution failures, HTTP connection timeouts, or token limits) is standardized into a serialized `UnifiedError` JSON payload inside the WIT boundary's `result<T, string>`. This avoids breaking interface compatibility while permitting rich, structured classification on the guest extension side.

@@ -35,3 +35,4 @@ A record is `Proposed` until the human accepts it.
 | [0001](0001-rationale-has-one-home.md) | A decision's rationale lives in a record here, and the documents link to it | Proposed |
 | [0002](0002-no-exemption-for-rads-own-config.md) | `rad`'s own configuration directory has no exemption in the permission gate | Accepted |
 | [0003](0003-lints-are-inherited-and-the-toolchain-is-pinned.md) | Lints are inherited from the workspace, and the toolchain is pinned | Accepted |
+| [0004](0004-one-script-is-the-gate.md) | One script is the gate, and it says what it leaves out | Accepted |

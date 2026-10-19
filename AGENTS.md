@@ -72,24 +72,31 @@ needs.
 7. **Concise.** Say the rule and its reason; leave out history and alternatives,
    which belong in a record.
 
-Enforced by **nothing** today. Phase 74 AWU 999 adds
-`scripts/audit/documents.py`, which will check rules 1, 2 and 6 and the record
-index; the rest stay held by review.
+[`scripts/audit/documents.py`](scripts/audit/documents.py) checks rules 1
+(links resolve), 2 (dated past tense in the two present-tense documents) and 6
+(no document written in another script), and the record index. The rest are held
+by review. Rule 6 also covers code and comments, which the script does not: a
+test whose subject is multibyte text needs the characters themselves.
 
 ## The gate
 
-Today the gate is [`.github/workflows/ci.yml`](.github/workflows/ci.yml), which
-runs on every push and pull request to `main` and defines its own checks:
-`betterleaks`, `cargo check`, `cargo clippy -D warnings`, `cargo test`, and a
-clippy and build pass for `wasm32-wasip2`. There is no local one-command gate.
+```bash
+./scripts/audit/verify_compliance.sh   # must end "=== AUDIT PASSED ==="
+```
+
+It runs every mechanical check and then the tests. **Read its last line, not
+its first.** [TESTING.md](TESTING.md) §4 is what must pass before a change
+lands, and [AUDITING.md](AUDITING.md) has the step list and the four things the
+gate deliberately leaves out.
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) still defines its own
+steps rather than calling the gate, so a check can pass locally and differ in
+CI. Folding it in is AWU 1001 (ROADMAP.md §2).
 
 One git hook is installed, but not from this repository: `.git/hooks/pre-commit`
 runs `betterleaks git --pre-commit --staged`. It is not version controlled, so a
-fresh clone has no scan at all, and there is no `commit-msg` hook.
-
-Phase 74 replaces this with `./scripts/audit/verify_compliance.sh`, run locally
-and called by CI, so no check is defined in two places (ROADMAP.md §2, AWU 999
-and 1001). Until then, `TESTING.md` §4 is what must pass.
+fresh clone has no scan at all, and there is no `commit-msg` hook. AWU 1000
+moves it into `scripts/hooks/`.
 
 ## Changing the rules
 

@@ -1,40 +1,139 @@
-# AUDITING.md (Audit Rules & Checklist)
+# Auditing
 
-**Trigger**: Completion of every AWU $\rightarrow$ Perform Audit $\rightarrow$ Update `ROADMAP.md`.
+> **Phase: audit.** What is checked mechanically, and by what. The rules
+> themselves are in [CODING.md](CODING.md) and [TESTING.md](TESTING.md).
 
-## 📋 Planning Audit
-- **Integrity**: Maintain `ROADMAP.md`'s five sections (PLANNING.md §5). Nothing open — a roadmap entry, an unstarted AWU, a carried-forward item — is ever deleted. A completed AWU's record lives in its commit message, with a one-line index row in `docs/plans-archive.md` (PLANNING.md §6).
-- **Atomicity**: Ensure AWU is a single, completed unit.
-- **Consistency**: Ensure `ROADMAP.md` §1 reflects the current state.
-- **No Omission**: Do not omit unstarted AWUs or roadmap items.
+One script runs everything, the tests last:
+[`scripts/audit/verify_compliance.sh`](scripts/audit/verify_compliance.sh). It
+must end `=== AUDIT PASSED ===`. **Read its last line, not its first.** It needs
+`cargo`, `cargo-deny`, `betterleaks`, `python3` and `git`, and stops if one is
+missing.
 
-## ⚡ Efficiency Audit
-- **On-Demand**: Read ONLY necessary files.
-- **Incremental**: Use `edit` calls; NEVER overwrite entire files.
-- **Minimal Verbosity**: Avoid high-output commands (e.g., `ls -R`).
-- **Hygiene**: Prune logs/errors from context.
+It unsets `RUSTFLAGS`, `CARGO_ENCODED_RUSTFLAGS`, `CLIPPY_CONF_DIR` and
+`RUSTDOCFLAGS` so a user's environment cannot switch a lint off. It does **not**
+set `RUSTFLAGS` to empty, which is what `project_template_rust` does: an empty
+`RUSTFLAGS` overrides `.cargo/config.toml`'s `target.wasm32-wasip2.rustflags`
+too, and the component build needs that entry. `workspace.py` is what holds the
+repository's own configuration to the one allowed entry, so nothing is lost by
+leaving it in force.
 
-## ⚖️ Compliance Audit
-- **Size Constraints**: Verify file size (< 300 lines) and function size (< 40 lines).
-- **Test Structure**: Ensure tests are in companion files and not in production files.
-- **Code Style**: Verify adherence to all `CODING.md` rules.
+The project's own settings — where a member may live, the layer order, the
+application crates, the crates that read untrusted input, the targets, the
+dependencies allowed to compile C, the allowed `rustflags` — are in
+[`scripts/audit/project.py`](scripts/audit/project.py), read by the script and
+by `workspace.py`.
 
-## 🔍 Documentation Audit
-- **Doc Comments**: Ensure all new/modified public APIs have appropriate doc comments (`///`).
-- **Consistency**: Ensure documentation accurately reflects the current implementation.
+## 1. The steps
 
-## 🤖 Mechanical Audit (Automated/Rule-based)
-- **Compilation**: `cargo check` passes with no errors.
-- **Formatting**: `cargo fmt --check` passes.
-- **Linting**: `cargo clippy` passes with no warnings (or only permitted ones).
-- **Testing**: `cargo test` passes all relevant tests.
-- **Security**: (If applicable) `cargo audit` passes.
-- **Project Scripts**: Run all applicable scripts in `scripts/` and ensure they pass.
+Derive the list rather than trusting this table:
 
-## ⚠️ Violation Protocol
+```bash
+grep -E '^echo "\[' scripts/audit/verify_compliance.sh
+```
+
+| Step | Rules |
+| :--- | :--- |
+| Toolchain: `rust-version`, `rust-toolchain.toml` and the running `rustc` agree | — |
+| [`workspace.py`](scripts/audit/workspace.py): members, lint inheritance, layer order, toolchain, `rustflags` | 11, 19, 23, L1 |
+| `cargo clippy --workspace --all-targets -- -D warnings`, with `[workspace.lints]` | 7, 10, 17, 18 |
+| `cargo clippy --target wasm32-wasip2` over every member under `modules/` and `ext/` | 22 |
+| `cargo fmt --all --check` | 10 |
+| `cargo deny check licenses bans sources` | 13 |
+| [`documents.py`](scripts/audit/documents.py): language, tense, links, the record index, no `CLAUDE.md` | AGENTS.md writing rules 1, 2, 6 |
+| `betterleaks` over the tree and the history, the personal rules, [`paths.py`](scripts/audit/paths.py) | 14 |
+| Companion test files declared, and no test switched off | T1, T3 |
+| `cargo test --workspace --no-fail-fast` | TESTING.md section 4 |
+
+**What is not in it**, each with its reason and its entry in `ROADMAP.md`
+section 4:
+
+- `cargo deny check advisories` — 36 outstanding, and scanning is off by a
+  decision recorded in `deny.toml`. Turning it on is a rule change.
+- `cargo doc -D warnings` — four public doc comments link to private items, all
+  older than this gate.
+- The fuzzer — there is none. TESTING.md T7 says which crates would want one.
+- `scripts/audit/source.py` — not written: none of its three checks passes yet,
+  and a check that cannot fail is a comment.
+
+**Two traps the script guards against.** A path in `clippy.toml` that resolves
+to nothing is a warning `-D warnings` does not promote, so the ban silently does
+nothing; the script fails on it. (There is no `clippy.toml` yet; the guard is
+there for when Rule 6 adds one.) And a member without `[lints] workspace = true`
+escapes every lint in the table; `workspace.py` fails on it.
+
+**A step that finds nothing must be shown to find something.** After changing a
+check, break the rule once and watch the step fail (TESTING.md T4). Every check
+in this gate was built that way, and the mutations are in each unit's commit
+message.
+
+## 2. Secrets, personal data, and paths outside the project
+
+[`betterleaks`](.betterleaks.toml) runs in two places today:
+
+| Where | Reads |
+| :--- | :--- |
+| `.git/hooks/pre-commit` | the staged change |
+| the gate | every tracked file, and the whole history; with the personal rules also every commit message and author |
+
+The gate scans **tracked** files rather than the working tree. Rule 14 is about
+what is committed, and `betterleaks dir .` also reads git-ignored files — here
+`.claude/settings.local.json`, where Claude Code keeps per-machine permission
+grants, which carry absolute home paths and can never be committed. Coverage is
+whole between the three: tracked content in the gate, staged content in the
+hook, and the past in the history scan.
+
+**The hook is not version controlled.** It lives in `.git/hooks/`, so a fresh
+clone has no scan at all, and there is no `commit-msg` hook. Moving it into
+`scripts/hooks/` with `core.hooksPath` is AWU 1000 (ROADMAP.md section 2); the
+gate's history scan is what covers the gap meanwhile.
+
+**Everything fails closed.** A missing `betterleaks` or a missing personal rule
+file stops the gate; nothing is skipped silently.
+
+**`.betterleaks.toml` extends the default rules** (`[extend] useDefault = true`);
+without that line the file's own rules would be the only ones. The gate fails
+when fewer than 100 rules load. It adds rules for an Anthropic key, an AWS key
+id, the owner's name and hostname, and an absolute path carrying a username.
+
+**Personal data** — the owner's name — is matched by rules kept outside the
+repository, because a committed rule naming a person leaks the name. The file is
+`$PERSONAL_LEAKS`, or by default `~/.config/betterleaks/personal.toml`.
+
+A relative path that leads outside the root is what a pattern cannot judge, so
+[`paths.py`](scripts/audit/paths.py) resolves every parent-directory reference
+against the file holding it.
+
+This document is written without one on purpose: `paths.py` reads the text, not
+the intent, and the first draft of this paragraph spelled the reference out and
+failed the gate. A real outside path could hide in backticks just as easily, so
+the check does not skip inline code — the document works around the check rather
+than the other way round.
+
+## 3. Licences and advisories (`cargo-deny`)
+
+[`deny.toml`](deny.toml) is the one place the licence allow-list is written. The
+gate runs `licenses`, `bans` and `sources`, all of which pass.
+
+It does not run `advisories`, and that is a decision `deny.toml` records: the
+check needs a fetched advisory database, which would fail an offline build for a
+reason unrelated to licence compliance. `cargo deny check advisories` reports 36
+vulnerabilities, most of them from `wasmtime` 29.0.0 and `reqwest` 0.11, and
+several of the `wasmtime` ones are sandbox escapes — advisories against the
+boundary `AGENTS.md` principle 4 says the permission lists rest on. `ROADMAP.md`
+section 4 carries the work.
+
+An *unmatched license allowance* warning means no dependency uses that licence.
+
+## 4. Violation Protocol
+
 **If any check fails:**
+
 1. **STOP** execution immediately.
 2. **Identify** the breached rule.
-3. **Remediate** the code or plan.
-4. **Re-Audit**.
-5. **Report** discrepancy and fix to user.
+3. **Remediate** the code or the plan.
+4. **Re-audit** — run the gate again, whole.
+5. **Report** the discrepancy and the fix to the human.
+
+A failed audit and a detected conflict between documents get the same treatment.
+Do not narrow a check to make it pass; that is a rule change, and
+`AGENTS.md`'s "Changing the rules" says who decides it.
