@@ -39,8 +39,19 @@ BLOCKED = [
         "skipping the commit hooks",
     ),
     (
-        re.compile(r"core\.hookspath(?!\s+scripts/hooks\s*$)", re.IGNORECASE),
-        "changing core.hooksPath",
+        re.compile(
+            r"--unset\b.*core\.hookspath|core\.hookspath\b.*--unset",
+            re.IGNORECASE | re.DOTALL,
+        ),
+        "unsetting core.hooksPath",
+    ),
+    (
+        # A value after the key is a write. The lookahead lets the install step
+        # through, and requiring a non-space character after the whitespace
+        # lets a bare read through — `git config core.hooksPath` with no value
+        # is what the gate itself runs.
+        re.compile(r"core\.hookspath\s+(?!scripts/hooks\s*$)\S", re.IGNORECASE),
+        "pointing core.hooksPath somewhere else",
     ),
     (
         re.compile(r"^(\s+(-C\s+\S+|-c\s+\S+|--\S+))*\s+push\b"),

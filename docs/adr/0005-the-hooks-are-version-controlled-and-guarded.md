@@ -1,6 +1,6 @@
 # ADR-0005: The commit hooks are version controlled, and getting round them is guarded
 
-- **Status**: Accepted
+- **Status**: Amended
 - **Date**: 2026-10-20
 
 ## Context
@@ -65,3 +65,21 @@ the permission lists, and the reason the gate's history scan stays.
 - Setting `core.hooksPath` is a change to a clone's git configuration, outside
   the tracked tree. It is reversible with `git config --unset core.hooksPath`,
   and undoing it fails the gate, which is the intended asymmetry.
+
+## Amendment, 2026-10-20
+
+The `core.hooksPath` pattern blocked reads as well as writes. It was
+`core\.hookspath(?!\s+scripts/hooks\s*$)`, so `git config core.hooksPath`
+with no value — a read, and the one **the gate itself makes** — matched, because
+nothing followed the key for the lookahead to reject. The twenty-four cases this
+record cites did not include a bare read, so the tests passed and the guard was
+wrong; it surfaced the first time a command of that shape was run after the
+guard was wired.
+
+It is now two patterns: one for `--unset` on either side of the key, and one
+requiring a value after it, which lets the install step through by the same
+lookahead and lets a read through by requiring a non-space character at all. The
+case list is twenty-eight, with both shapes of read among the fifteen that must
+pass, and `--global` and a relative-path value among the thirteen that must not.
+
+`project_template_rust` has the same pattern and the same behaviour.

@@ -202,8 +202,10 @@ lands in the same unit as the script that checks it.
 - [x] AWU 1000: `scripts/hooks/pre-commit`, `commit-msg`,
       `commit_msg_check.py` and `claude_guard.py`, `.claude/settings.json`, the
       gate's check that the install step was run, and ADR-0005. Twelve cases
-      against `commit_msg_check.py`, 24 against the guard, and both hooks shown
-      to fail closed with `betterleaks` off the PATH and with no personal rules
+      against `commit_msg_check.py`, 28 against the guard, and both hooks shown
+      to fail closed with `betterleaks` off the PATH and with no personal rules.
+      The guard's first 24 cases missed a bare read of `core.hooksPath`, which
+      it blocked and the gate itself makes; ADR-0005's amendment records it
 - [ ] AWU 1001: `ci.yml` calls the gate rather than defining its own steps
 - [ ] AWU 1002+: one rule per AWU — `HashMap` (68), wildcard arms (22), `as`
       casts (9), indexing (8), `panic!` (5), `unwrap` (2), `assert!` (1),
