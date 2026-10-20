@@ -40,3 +40,4 @@ A record is `Proposed` until the human accepts it.
 | [0006](0006-a-rule-may-not-name-an-enforcer-the-gate-does-not-run.md) | A rule may not name an enforcer the gate does not run | Accepted |
 | [0007](0007-a-snapshot-copies-what-the-turn-names.md) | A snapshot copies what the turn names | Accepted |
 | [0008](0008-one-version-raised-when-a-milestone-closes.md) | One version, raised when a milestone closes | Accepted |
+| [0009](0009-stage-9-is-accepted-on-what-the-host-keeps.md) | Stage 9 is accepted on what the host keeps, and the main loop has no stage | Accepted |

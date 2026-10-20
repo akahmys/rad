@@ -11,8 +11,12 @@ implemented. Completed phases and the AWU index are in
 Overwritten at the end of every unit of work (PLANNING.md §1). It is a snapshot,
 not a log; history is in git.
 
+- **Done**: question 5, answered by [ADR-0009](docs/adr/0009-stage-9-is-accepted-on-what-the-host-keeps.md). Stage 9 is accepted on what the
+  host keeps — `process_event_loop`, the REPL's input and `load_session` stay
+  — and the main loop moving has no stage; `ARCHITECTURE-NEXT.md` §8 records
+  the gap, and question 1 now points there.
 - **Done**: AWU 1007, documentation only — `ARCHITECTURE-NEXT.md` §9.3 and §5
-  say what landed (§2). Stage 9 is not marked done, because question 5 is open.
+  say what landed (§2).
 - **Done**: Phase 76, closed 2026-10-20 and moved to `docs/plans-archive.md`.
   AWU 1002–1004 and its retrospective — a snapshot copies
   the paths the turn's tool calls name, and never recurses into `target/`,
@@ -21,9 +25,8 @@ not a log; history is in git.
   gate unpiped (ADR-0004, second amendment). The 27 existing snapshot directories
   were deleted; the volume went from 289 Gi free to 358 Gi (`df -h`,
   2026-10-20).
-- **After that**: Phase 71's re-validation items, in the order §2 lists them. Two of
-  them are blocked on a record (§3's questions 2 and 5), and question 5 is the
-  one to settle first because stage 9's acceptance criterion rests on it.
+- **After that**: Phase 71's re-validation items, in the order §2 lists them. One of
+  them is blocked on a record: retiring `kernel.dag`, on §3's question 2.
   Phase 75 (Rule 9, `let_underscore_must_use`, 362 sites) is unstarted and
   unblocked, so it is the alternative if the records are not wanted yet.
 - **Done**: AWU 1005 and 1006 — one workspace version inherited by every
@@ -31,8 +34,7 @@ not a log; history is in git.
   set to 0.10.0 by Phase 76's close and recorded in §5 (ADR-0008).
   `workspace.py` holds V1 and V3. The local tag `v0.10.0` goes on the commit
   that sets it.
-- **Unresolved problems**: §3's question 5 — nothing in §9.3 moves the main
-  loop, and `ext/` cannot empty without it; stage 8's `CompleteTask`, which no
+- **Unresolved problems**: stage 8's `CompleteTask`, which no
   module owns; the known flake in §4.
 - **Measured and not re-derivable from the code**: switching a member's
   version back to one cargo has already built does not rebuild its component.
@@ -54,7 +56,7 @@ not a log; history is in git.
 
 AWU 990 landed, so the host owns no conversation at all: `Orchestrator::dag` and
 `DagSubsystemImpl::dag` are gone and a `dag` module is required, with no
-fallback. What remains of §9.3's "the Core that remains is the kernel":
+fallback. What remains of stage 9, as [ADR-0009](docs/adr/0009-stage-9-is-accepted-on-what-the-host-keeps.md) restates it:
 
 - **`src/dag.rs` is a door now, not a store** — about 110 lines of dispatch. It
   could fold into `src/kernel/` once nothing in `src/wasm/` needs it.
@@ -115,9 +117,9 @@ landed with AWU 990.
       old names elsewhere in the file are unchanged: 22 lines
       (`grep -c 'ui-repl\|mcp-bridge\|llm-transport-openai' ARCHITECTURE-NEXT.md`)
 - [ ] Retrospective and refactoring (PLANNING.md §7)
-- [ ] **Accepted when** `ext/` is empty and the Core is the kernel — which §3's
-      question 5 has to answer first, because the Core owning `process_event_loop`
-      is what stands between the current tree and that sentence
+- [ ] **Accepted when** `ext/` is empty and stage 9 holds as [ADR-0009](docs/adr/0009-stage-9-is-accepted-on-what-the-host-keeps.md)
+      restates it: the host keeps `process_event_loop`, the REPL's input and
+      `load_session`
 
 ### Phase 75 — The rules get their checks
 
@@ -186,11 +188,11 @@ implementation (PLANNING.md §2).
 
 | # | Question | Answered by |
 |---|---|---|
-| 1 | How does a module ask the host a question? `GetDag`, `GetActiveLlmProfile` and `GenerateLlmStream` stayed in the extension because a module has no way to ask (`modules/agent-loop/src/messages.rs`) | §3.6.1's async wasmtime, in stage 8 |
+| 1 | How does a module ask the host a question? `GetDag`, `GetActiveLlmProfile` and `GenerateLlmStream` stayed in the extension because a module has no way to ask (`modules/agent-loop/src/messages.rs`) | §3.6.1's async wasmtime, which no stage lands. `ARCHITECTURE-NEXT.md` §8 records it with the main loop (ADR-0009) |
 | 2 | Has `SharedState::dag`'s stated expiry arrived? Its doc comment says the field goes when `dag` becomes a module, which AWU 990 did (`src/kernel/shared.rs`) | **Measured.** The callers were read: `handle_kernel`'s `kernel.dag` arm returns `self.call(from, "dag", "dag.get", "{}")` whenever `dag.get` has a provider, and since AWU 990 made the module required that is every production boot. The `self.dag` branch beneath it is reached only by `tests/agent_loop_tests.rs:252,280`, which set the field themselves, and the one write in production (`src/orchestrator.rs:104`) is never followed by another, so what that branch would return is the graph as it stood at boot. The expiry has arrived; the record is what the AWU in §2 waits on |
 | 3 | Do ADRs replace a place for rationale or add a fifth one? | ADR-0001, and the row PLANNING.md §6 gains |
 | 4 | `rad` reads untrusted input — LLM responses, MCP JSON-RPC, skill frontmatter. Does it get fuzz targets, and for which crates? | Phase 75, when it reaches Rule 3's indexing and slicing |
-| 5 | Which stage moves the main loop? §3.6.7 says the kernel's scheduler loop "is `main`" and §3.6.4 draws a flow where `ui-repl` suspends in `term-read-line` while other modules run. Neither exists: `process_event_loop` is the host's, `async_support` is off, and `llm.next` can block ~15 s, so it cannot be pumped from the event-loop thread (AWU 979). No row in §9.3 lands any of it, yet stage 9 is accepted on "the Core that remains is the kernel", and §8 does not record the gap | A record that either restates stage 9's criterion to the ownership the host keeps, or adds a stage for §3.6.1's async and the loop moving. Question 1 waits on the same answer, having pointed at "stage 8" for it |
+| 5 | Which stage moves the main loop? §3.6.7 says the kernel's scheduler loop "is `main`" and §3.6.4 draws a flow where `ui-repl` suspends in `term-read-line` while other modules run. Neither exists: `process_event_loop` is the host's, `async_support` is off, and `llm.next` can block ~15 s, so it cannot be pumped from the event-loop thread (AWU 979). No row in §9.3 lands any of it, yet stage 9 is accepted on "the Core that remains is the kernel", and §8 does not record the gap | **[ADR-0009](docs/adr/0009-stage-9-is-accepted-on-what-the-host-keeps.md).** Stage 9's criterion is restated to what the host keeps; the loop moving has no stage, and `ARCHITECTURE-NEXT.md` §8 records the gap |
 
 No spike has been run. A spike is a throwaway prototype, run only when the human
 asks for one.

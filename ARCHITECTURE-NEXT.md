@@ -872,6 +872,14 @@ radがMCPを採る論拠は**構造化された結果**にある。`isError` に
 
 正直に記録する。
 
+- **メインループはどの段階でも移らない** — §3.6.7 はカーネルのスケジューラループを
+  `main` とし、§3.6.4 は `term-read-line` でサスペンドする `ui-repl` を描くが、どちらも
+  §3.6.1 の async を前提にしており、§9.3 のどの段階もそれを入れない。段階9は
+  ホストが持ち続けるもの(`process_event_loop`、REPL の入力、`load_session`)に合わせて
+  受け入れる([ADR-0009](docs/adr/0009-stage-9-is-accepted-on-what-the-host-keeps.md))。
+  モジュールがホストに問い合わせる手段(ROADMAP §3 の問い1)も、同じ async を待っている。
+  段階を割り当てるときは、新しい記録を書く。
+
 - **モジュールに渡す環境変数** — カーネルのローダは `inherit_env()` している。
   置き換え対象の拡張ローダ(`src/wasm/loader.rs`)がそうしていたためで、移植で
   挙動を変えないという原則に従った結果である。ただしこれは**プロセスの環境変数
@@ -990,7 +998,7 @@ wit/context-tools.wit           → context-tools-extension
 | 5 | `mcp-tool-provider` → `mcp` module | ✅ 完了 (AWU 963/964/965)。3拡張 + 3モジュール |
 | 6 | `llm-connector` → `llm-transport-openai` module | ✅ 完了 (AWU 966〜969)。2拡張 + 4モジュール |
 | 7 | `security-guard` → `policy` module | ✅ 完了 (AWU 970〜974)。1拡張 + 5モジュール |
-| 9 | `dag` / `ui-repl` を Core から module へ切り出す | 移動は完了 (AWU 985〜990)。完了条件「残ったCoreがカーネル」は ROADMAP §3 の問い5 待ち |
+| 9 | `dag` / `ui-repl` を Core から module へ切り出す | 移動は完了 (AWU 985〜990)。`src/dag.rs` を `src/kernel/` に畳めば完了。メインループ・REPL の入力・`load_session` はホストに残る([ADR-0009](docs/adr/0009-stage-9-is-accepted-on-what-the-host-keeps.md)) |
 | 8 | `rad-orchestrator` → `agent-loop` module | 進行中 (AWU 979〜984)。完了で**旧world・旧RPC面・`models/` の変換マクロを削除** |
 | 10 | `llm-transport-raw`(minijinja)、`templates/module-rust`、`cargo xtask new-module` | 拡張作者向けが揃う |
 
