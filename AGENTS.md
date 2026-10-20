@@ -86,7 +86,11 @@ test whose subject is multibyte text needs the characters themselves.
 ```
 
 It runs every mechanical check and then the tests. **Read its last line, not
-its first.** [TESTING.md](TESTING.md) §4 is what must pass before a change
+its first.** **Run it unpiped**, with its output redirected to a file if it is
+to be read afterwards: a pipeline's exit status is its last command's, so
+`verify_compliance.sh | tail` reports 0 over `=== AUDIT FAILED ===`, and a
+wrapper that does not exist (`timeout` on macOS) reports success without the
+gate having run at all (ADR-0004). Enforced by **nothing**. [TESTING.md](TESTING.md) §4 is what must pass before a change
 lands, and [AUDITING.md](AUDITING.md) has the step list and the four things the
 gate deliberately leaves out.
 

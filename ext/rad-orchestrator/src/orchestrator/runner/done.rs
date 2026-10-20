@@ -2,6 +2,7 @@
 /// it in the DAG, and synchronously executes any pending tool calls, split
 /// out of `runner.rs` to stay under the 300-line file limit.
 use super::inline_tool_calls::parse_inline_tool_calls;
+use super::snapshot_targets::snapshot_targets;
 use super::{ExtUnifiedError, call_host, trim_large_output};
 use crate::tool::{Message, ToolCall, ToolCallFunction, execute_tool_sync};
 use crate::types::{Dag, OrchestratorState, PendingToolCall, RasRpcCommand};
@@ -90,10 +91,16 @@ fn execute_pending_calls(
         "session",
         &format!("Found {} pending tool calls.", pending_calls.len()),
     );
-    let _ = call_host(RasRpcCommand::TakeSnapshot {
-        node_id: assistant_node_id.to_string(),
-        target_paths: vec![std::path::PathBuf::from(".")],
-    });
+    // What the calls name, not the workspace. `.` here copied `target/` and
+    // `.git/` once per turn — 113 GB a time, measured (ADR-0007). Nothing to
+    // name means nothing to roll back, so no snapshot is taken at all.
+    let target_paths = snapshot_targets(&pending_calls);
+    if !target_paths.is_empty() {
+        let _ = call_host(RasRpcCommand::TakeSnapshot {
+            node_id: assistant_node_id.to_string(),
+            target_paths,
+        });
+    }
 
     let mut breaker_tripped = false;
 

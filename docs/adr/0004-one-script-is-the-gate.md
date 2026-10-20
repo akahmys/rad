@@ -104,3 +104,24 @@ is not evidence about a program that spawns processes through a pty, and a gate
 on one runner cannot give two platforms. That job builds the Wasm components
 with the same command the gate's Rule 22 step uses, which is the one line this
 arrangement duplicates, and `ci.yml` says so where it does it.
+
+## Second amendment, 2026-10-20
+
+**How the gate is invoked is part of what it reports.** Phase 76's
+retrospective found two runs that returned 0 without the gate having passed. In
+the first, the gate was wrapped in `timeout`, which macOS does not ship: the
+shell printed `command not found` and the wrapper's absence was the only thing
+that ran. In the second, the gate's output was piped through `tail`, and the
+pipeline returned `tail`'s status beneath an `=== AUDIT FAILED ===` line. Both
+were caught because `AGENTS.md` already said to read the last line, not the exit
+status of whatever surrounded the script.
+
+`AGENTS.md` now says to run the gate unpiped and redirect its output to a file
+when it is to be read afterwards. The human adopted it as proposed.
+
+Nothing enforces it. A check was considered and not taken: the script could
+refuse to run when its standard output is a pipe (`[ -p /dev/stdout ]`). That
+would catch the second case and not the first, since a missing wrapper never
+starts the script, and it would make the gate's own refusal the line `tail`
+shows — which is the line the existing rule already tells the reader to trust.
+The rule is held by the reader, as the existing one is.

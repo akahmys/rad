@@ -1,35 +1,25 @@
 use super::*;
 use std::fs;
 
-fn setup_temp_dirs(test_name: &str) -> (PathBuf, PathBuf) {
-    let rand_id = format!(
-        "{}_{}",
-        test_name,
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_millis()
-    );
-    let workspace = PathBuf::from(".rad/test_scratch")
-        .join(&rand_id)
-        .join("workspace");
-    let snapshots = PathBuf::from(".rad/test_scratch")
-        .join(&rand_id)
-        .join("snapshots");
+/// The workspace and snapshot directories for one test, under a `TempDir`
+/// that removes both when it drops — including while a failing test unwinds,
+/// which a cleanup call at the end of the test never reached (ROADMAP.md,
+/// AWU 1004). Hold the guard for the length of the test.
+fn setup_temp_dirs(test_name: &str) -> (tempfile::TempDir, PathBuf, PathBuf) {
+    let scratch = tempfile::Builder::new()
+        .prefix(&format!("rad_fs_{test_name}_"))
+        .tempdir()
+        .unwrap();
+    let workspace = scratch.path().join("workspace");
+    let snapshots = scratch.path().join("snapshots");
     fs::create_dir_all(&workspace).unwrap();
     fs::create_dir_all(&snapshots).unwrap();
-    (workspace, snapshots)
-}
-
-fn cleanup_temp_dirs(workspace: &Path, _snapshots: &Path) {
-    if let Some(parent) = workspace.parent() {
-        let _ = fs::remove_dir_all(parent);
-    }
+    (scratch, workspace, snapshots)
 }
 
 #[test]
 fn test_permissions() {
-    let (workspace, snapshots) = setup_temp_dirs("test_permissions");
+    let (_scratch, workspace, snapshots) = setup_temp_dirs("test_permissions");
     let sandbox = FsSandbox::new(
         workspace.clone(),
         snapshots.clone(),
@@ -54,13 +44,11 @@ fn test_permissions() {
 
     let write_ok = sandbox.file_write(Path::new("allowed_write/file.txt"), b"data");
     assert!(write_ok.is_ok());
-
-    cleanup_temp_dirs(&workspace, &snapshots);
 }
 
 #[test]
 fn test_wildcard_permission() {
-    let (workspace, snapshots) = setup_temp_dirs("test_wildcard");
+    let (_scratch, workspace, snapshots) = setup_temp_dirs("test_wildcard");
     let sandbox = FsSandbox::new(
         workspace.clone(),
         snapshots.clone(),
@@ -71,13 +59,11 @@ fn test_wildcard_permission() {
     let file_path = Path::new("any_dir/file.txt");
     assert!(sandbox.file_write(file_path, b"test").is_ok());
     assert_eq!(sandbox.file_read(file_path).unwrap(), b"test");
-
-    cleanup_temp_dirs(&workspace, &snapshots);
 }
 
 #[test]
 fn test_patch() {
-    let (workspace, snapshots) = setup_temp_dirs("test_patch");
+    let (_scratch, workspace, snapshots) = setup_temp_dirs("test_patch");
     let sandbox = FsSandbox::new(
         workspace.clone(),
         snapshots.clone(),
@@ -95,13 +81,11 @@ fn test_patch() {
 
     let content = String::from_utf8(sandbox.file_read(file_path).unwrap()).unwrap();
     assert_eq!(content, "line 1\nline 2 modified\nline 3\n");
-
-    cleanup_temp_dirs(&workspace, &snapshots);
 }
 
 #[test]
 fn test_snapshot_backup_restore() {
-    let (workspace, snapshots) = setup_temp_dirs("test_snapshot");
+    let (_scratch, workspace, snapshots) = setup_temp_dirs("test_snapshot");
     let sandbox = FsSandbox::new(
         workspace.clone(),
         snapshots.clone(),
@@ -126,6 +110,44 @@ fn test_snapshot_backup_restore() {
 
     assert_eq!(sandbox.file_read(file1).unwrap(), b"hello");
     assert_eq!(sandbox.file_read(file2).unwrap(), b"world");
+}
 
-    cleanup_temp_dirs(&workspace, &snapshots);
+/// A snapshot of `.` does not walk into the generated directories. Before
+/// ADR-0007's exclusion list, one of these — `target` — was 113 GB of a 113 GB
+/// snapshot. The test passes `.` on purpose: that is the shape the call site
+/// used, and the shape a tool call naming `./` still produces.
+#[test]
+fn a_snapshot_does_not_recurse_into_generated_directories() {
+    let (_scratch, workspace, snapshots) = setup_temp_dirs("test_snapshot_exclusions");
+    let sandbox = FsSandbox::new(
+        workspace.clone(),
+        snapshots.clone(),
+        vec!["*".to_string()],
+        vec!["*".to_string()],
+    );
+
+    sandbox
+        .file_write(Path::new("src/main.rs"), b"fn main() {}")
+        .unwrap();
+    for excluded in ["target", ".git", "node_modules", ".rad"] {
+        sandbox
+            .file_write(&PathBuf::from(excluded).join("inside.bin"), b"generated")
+            .unwrap();
+    }
+
+    sandbox
+        .take_snapshot("node_1", &[PathBuf::from(".")])
+        .unwrap();
+
+    let snapshot = snapshots.join("node_1");
+    assert!(
+        snapshot.join("src/main.rs").is_file(),
+        "the snapshot has to hold what a rollback would restore"
+    );
+    for excluded in ["target", ".git", "node_modules", ".rad"] {
+        assert!(
+            !snapshot.join(excluded).exists(),
+            "`{excluded}` was copied into the snapshot"
+        );
+    }
 }

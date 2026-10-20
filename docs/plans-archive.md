@@ -1453,3 +1453,78 @@ toolchain is unpinned, with `rustc` 1.97.1 running.
 200. The six small files are translated in AWU 1001. `ARCHITECTURE-NEXT.md` is
 an exempt path in the document check until the architecture merge in §4
 dissolves it, and the exemption is written next to that queue entry.
+
+# Phase 76 — Snapshot scope (closed 2026-10-20, no version set)
+
+Moved here from `ROADMAP.md` when the phase closed (PLANNING.md section 6). The
+reasoning for each unit is in its commit message and in ADR-0007; what is still
+open is in `ROADMAP.md`. No version was set on closing: §5's release numbering
+is an open question there, and the human has not decided it.
+
+AWU 1002–1004 are this phase's. They are not the "AWU 1002+" Phase 74's
+checklist above planned for the rule units; those are Phase 75's and take their
+numbers from 1005.
+
+### Phase 76 — A snapshot copies what the turn touched
+
+Found by measuring the disk, not by a test. `.rad/snapshots` held 27
+directories; one of them was 113 GB across 390,280 files, of which `target/`
+was 113 GB and everything a rollback could want was 9.5 MB. Two causes,
+both named in ADR-0007: `execute_pending_calls`
+(`ext/rad-orchestrator/src/orchestrator/runner/done.rs`) snapshots
+`target_paths: ["."]` once per assistant turn that has pending tool calls, and
+`FsSandbox::copy_dir_all` (`src/fs/snapshot.rs`) recurses with no exclusions, so
+`target/` and `.git/` are copied with the rest.
+
+The 27 directories were deleted before the fix. Nothing under `.rad` is tracked
+and `.gitignore` excludes it, so the only loss is rollback for turns already
+finished.
+
+In this order: the exclusion list first, because it is what keeps any remaining
+`"."` from being catastrophic, and the call site second, because it is the one
+that changes what a rollback covers.
+
+- [x] AWU 1002: `copy_dir_all` skips `target/`, `.git/`, `node_modules/` and
+      `.rad/`. **DoD**: a snapshot of a workspace holding all four contains none
+      of them, and that test fails when the exclusion list is removed. **Result**:
+      `a_snapshot_does_not_recurse_into_generated_directories`; with the guard
+      deleted it fails on `` `target` was copied into the snapshot ``
+- [x] AWU 1003: `execute_pending_calls` passes the paths its pending calls name
+      — `path`, `file_path`, `filename`, the keys `digest.rs` already reads —
+      instead of `"."`. **DoD**: a test over the derivation showing `"."` is not
+      among the targets and a call naming no path contributes none. **Result**:
+      7 tests in `runner/snapshot_targets/tests.rs`; with the workspace filter
+      deleted, the outside-the-workspace test fails. The call site itself has no
+      native test (§1 says what holds it instead)
+- [x] AWU 1004: `src/fs/tests.rs` builds its workspace and snapshot directories
+      under a `tempfile::TempDir`, so a failing test removes them while
+      unwinding. Today they go under `.rad/test_scratch` and are removed by a
+      call at the end of each test, which a panic never reaches: three
+      directories left there on 2026-07-25 were still present, and AWU 1002's
+      negative control left a fourth holding a copied `target`. **DoD**: with a
+      test made to fail, nothing it created survives the run. **Result**: with
+      AWU 1002's guard removed the exclusions test fails and 0 `rad_fs_*`
+      directories remain in `$TMPDIR`; the same failure with the `TempDir`
+      kept past the test leaves 1, so the count discriminates. The four old
+      directories were deleted and the gate's full run creates none
+- [x] Retrospective and refactoring (PLANNING.md §7). Seven items in the three
+      kinds; three proposals, all adopted: running the gate unpiped (ADR-0004's
+      second amendment), stage 8 carrying `snapshot_targets` and a test of the
+      request it sends (Phase 71), and AWU 1004. Refactoring: `PATH_KEYS`
+      shared between the digest and the snapshot, and ADR-0007's ratio
+      corrected from 300× to 12,000× against the 9.5 MB measurement
+- [x] **Accepted when** a snapshot taken in this repository is under 10 MB.
+      **Measured, worst case**: a tool call naming `./` still snapshots the
+      workspace, and that is 9.5 MB with the four names excluded at every
+      depth (`du -sh -I target -I .git -I node_modules -I .rad .`). The margin
+      is thin and will shrink as the tree grows, so the criterion holds for the
+      exclusion, not for the repository staying small; a turn naming files
+      snapshots those files only. `templates/rust/target` is why "every depth"
+      matters — it was the 349 MB `templates/` in the snapshot measured above
+
+What this gives up, recorded because it is a narrowing and not only a fix: a
+shell command that writes a file it does not name in its arguments is no longer
+snapshotted, so an L2 rollback will not restore it. It was not restorable before
+either when the file was *created* — `restore_dir_all` copies and never deletes
+— but a file the command *modified* was. ADR-0007 holds why that trade was
+taken.

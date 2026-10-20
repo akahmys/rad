@@ -1,6 +1,22 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+/// Directory names a snapshot never recurses into.
+///
+/// Named rather than detected, and each name is here because it is
+/// conventionally generated or already recoverable from somewhere else. The
+/// measurement that put them here: one snapshot of this repository was 113 GB
+/// across 390,280 files, of which `target/` was 113 GB and everything a
+/// rollback could use was under 350 MB (ADR-0007). `.rad` is in the list
+/// because the snapshot directory itself lives under it, and copying that into
+/// itself is the one case that compounds.
+///
+/// This is the safety valve, not the fix: a caller is expected to name the
+/// paths it is about to disturb. It applies during recursion, so a caller that
+/// names one of these directories *as* its target still gets it — that is an
+/// explicit request, and the explosion came from `.` instead.
+const NEVER_RECURSED: [&str; 4] = ["target", ".git", "node_modules", ".rad"];
+
 impl super::FsSandbox {
     /// Takes a snapshot of the specified target paths.
     ///
@@ -80,6 +96,9 @@ impl super::FsSandbox {
                 .map_err(|e| format!("Failed to get file type: {e}"))?;
             let dest_path = dst.join(entry.file_name());
             if file_type.is_dir() {
+                if NEVER_RECURSED.contains(&entry.file_name().to_string_lossy().as_ref()) {
+                    continue;
+                }
                 Self::copy_dir_all(&entry.path(), &dest_path)?;
             } else {
                 fs::copy(entry.path(), &dest_path)

@@ -19,6 +19,11 @@ use crate::tool::Message;
 
 const MAX_DIGEST_ITEMS: usize = 30;
 
+/// The argument keys taken to name a file. The pre-execution snapshot reads the
+/// same ones (`orchestrator/runner/snapshot_targets.rs`), so a key added here
+/// is snapshotted as well as reported.
+pub(crate) const PATH_KEYS: [&str; 3] = ["path", "file_path", "filename"];
+
 /// Builds the digest text to append to the system prompt, or `None` if no
 /// file/command activity has happened yet (nothing to add).
 pub fn build_digest_addendum(messages: &[Message]) -> Option<String> {
@@ -67,7 +72,7 @@ fn extract_facts(messages: &[Message]) -> (Vec<String>, Vec<String>) {
                 continue;
             };
 
-            for key in ["path", "file_path", "filename"] {
+            for key in PATH_KEYS {
                 if let Some(p) = args.get(key).and_then(|v| v.as_str())
                     && !files_touched.iter().any(|f| f == p)
                 {

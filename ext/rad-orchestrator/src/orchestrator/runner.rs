@@ -5,6 +5,7 @@ use crate::types::RasRpcCommand;
 // parser live in sibling files to keep this one under the 300-line limit.
 mod done;
 mod inline_tool_calls;
+mod snapshot_targets;
 pub(crate) use done::handle_done;
 
 pub(crate) fn trim_large_output(text: &str) -> String {
