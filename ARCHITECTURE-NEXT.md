@@ -707,9 +707,12 @@ rad/
 │   └── rad-sdk/                # ゲスト側SDK(モジュール作者が依存する唯一のcrate)
 │
 ├── modules/                    # ファーストパーティのモジュール
-│   ├── agent-loop/  llm-transport-openai/  llm-transport-raw/
-│   ├── context/     policy/    dag/
-│   └── mcp-bridge/  ui-repl/
+│   ├── agent-loop/  llm-openai/  llm-transport-raw/(段階10、未作成)
+│   ├── context/     policy/      dag/      skills/
+│   ├── mcp/         ui/
+│   └── echo/  net/  pong/  relay/  spawn/   # 試験用。カーネルの経路を1つずつ実証する
+│
+├── models/                     # 会話グラフの型。modules/dag と ext/rad-orchestrator が共有
 │
 ├── templates/
 │   └── module-rust/            # ★ワークスペースメンバー(後述)
@@ -982,20 +985,20 @@ wit/context-tools.wit           → context-tools-extension
 | 0 | **dialect構造体**(`ext/llm-connector` 内で完結、共有WITに触れない) | ✅ 完了 (AWU 948) |
 | 1 | `wit/kernel/kernel.wit` を**新パッケージとして追加**、`rad-abi` と `rad-sdk` を作る | 6拡張は無変更で動作(AWU 949 で実証済み) |
 | 2 | Core に dispatch / router / スケジューラを実装(§3.6)。旧RPC面と共存 | 同上。新面はまだ誰も使わない |
-| 3 | `context-tools` → module へ移す(既存ロジックが最も素直に載る) | 5拡張 + 1モジュール |
+| 3 | `context-tools` → module へ移す(既存ロジックが最も素直に載る) | ✅ 完了 (AWU 956〜958)。5拡張 + 1モジュール |
 | 4 | `skill-tool-provider` → module(§4.5 の3変更を同時に反映) | ✅ 完了 (AWU 959/960)。4拡張 + 2モジュール |
 | 5 | `mcp-tool-provider` → `mcp` module | ✅ 完了 (AWU 963/964/965)。3拡張 + 3モジュール |
 | 6 | `llm-connector` → `llm-transport-openai` module | ✅ 完了 (AWU 966〜969)。2拡張 + 4モジュール |
 | 7 | `security-guard` → `policy` module | ✅ 完了 (AWU 970〜974)。1拡張 + 5モジュール |
-| 8 | `rad-orchestrator` → `agent-loop` module | **旧world・旧RPC面・`models/` の変換マクロを削除** |
-| 9 | `dag` / `ui-repl` を Core から module へ切り出す | 残ったCoreがカーネル |
+| 9 | `dag` / `ui-repl` を Core から module へ切り出す | 移動は完了 (AWU 985〜990)。完了条件「残ったCoreがカーネル」は ROADMAP §3 の問い5 待ち |
+| 8 | `rad-orchestrator` → `agent-loop` module | 進行中 (AWU 979〜984)。完了で**旧world・旧RPC面・`models/` の変換マクロを削除** |
 | 10 | `llm-transport-raw`(minijinja)、`templates/module-rust`、`cargo xtask new-module` | 拡張作者向けが揃う |
 
 **段階3〜8は毎回同じ形の作業である** — 1つの拡張を module world に移し、
 旧worldへの登録を外し、動作を確認する。順序は依存の少ない順に並べてある。
 
-`dag` と `ui-repl` が最後(段階9)なのは、現在Coreがこれらを所有しているためである。
-端末とDAGの所有権を手放すのは他のすべてが移り終わってからでよい。
+段階9の移動は段階8より先に済んだ。段階8が移す3ファイルは端末とDAGを必要とし、
+その依存は段階の順序と逆向きだった(AWU 983 で測定)。表の行は起きた順に並べてある。
 
 **段階9の決定: `dag` モジュールがグラフを所有し、自分で永続化する。** ホストの
 記憶域への窓口にするだけの案(モジュールと呼ぶ価値が薄い)と、DAGをホストに

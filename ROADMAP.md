@@ -11,6 +11,8 @@ implemented. Completed phases and the AWU index are in
 Overwritten at the end of every unit of work (PLANNING.md §1). It is a snapshot,
 not a log; history is in git.
 
+- **Done**: AWU 1007, documentation only — `ARCHITECTURE-NEXT.md` §9.3 and §5
+  say what landed (§2). Stage 9 is not marked done, because question 5 is open.
 - **Done**: Phase 76, closed 2026-10-20 and moved to `docs/plans-archive.md`.
   AWU 1002–1004 and its retrospective — a snapshot copies
   the paths the turn's tool calls name, and never recurses into `target/`,
@@ -105,11 +107,13 @@ landed with AWU 990.
       duplicated comment block left above that constructor's `Self {`.
       `modules/agent-loop` asks `dag.get` instead. Blocked on the record §3's
       question 2 needs (PLANNING.md §2, item 2)
-- [ ] `ARCHITECTURE-NEXT.md` §9.3 says what landed: ✅ on stages 3 and 9, and
-      the 8/9 rows in the order they happened, since stage 9's moves went first
-- [ ] `ARCHITECTURE-NEXT.md` §5's module list names `llm-transport-openai`,
-      `mcp-bridge` and `ui-repl`; the tree has `llm-openai`, `mcp` and `ui`,
-      plus six it does not list, and `models/`, which `modules/dag` shares
+- [x] AWU 1007: `ARCHITECTURE-NEXT.md` §9.3 says what landed — ✅ on stage 3
+      (AWU 956–958), stage 9's moves (AWU 985–990) above stage 8 (in progress,
+      AWU 979–984), and why they ran in that order. Stage 9 gets no ✅: its
+      criterion is what §3's question 5 asks. §5's tree names the 13 directories
+      `ls modules/` lists, `llm-transport-raw` as unbuilt, and `models/`. The
+      old names elsewhere in the file are unchanged: 22 lines
+      (`grep -c 'ui-repl\|mcp-bridge\|llm-transport-openai' ARCHITECTURE-NEXT.md`)
 - [ ] Retrospective and refactoring (PLANNING.md §7)
 - [ ] **Accepted when** `ext/` is empty and the Core is the kernel — which §3's
       question 5 has to answer first, because the Core owning `process_event_loop`
