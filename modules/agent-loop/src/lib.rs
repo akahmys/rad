@@ -111,7 +111,7 @@ fn messages(req: MessagesReq) -> Result<serde_json::Value, Error> {
 rad_sdk::module! {
     wit: "../../wit/kernel/kernel.wit",
     name: "agent-loop",
-    version: "0.1.0",
+    version: env!("CARGO_PKG_VERSION"),
     methods: {
         "agent.event" => event,
         "agent.turn" => rad_sdk::infallible(turn),

@@ -76,7 +76,7 @@ fn status(_req: StatusReq) -> StatusRes {
 rad_sdk::module! {
     wit: "../../wit/kernel/kernel.wit",
     name: "ui",
-    version: "0.1.0",
+    version: env!("CARGO_PKG_VERSION"),
     methods: {
         "ui.token"  => rad_sdk::infallible(token),
         "ui.log"    => rad_sdk::infallible(log),

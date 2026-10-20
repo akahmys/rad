@@ -40,7 +40,7 @@ if [[ "$pin" != "$stated"* ]]; then fail "rust-version $stated, pin $pin"
 elif [ "$running" != "$pin" ]; then fail "rustc $running runs, $pin is pinned"
 else echo "  PASS ($pin)"; fi
 
-echo "[Rules 11, 19, 23, L1] Members, lint inheritance, layer order, toolchain, rustflags..."
+echo "[Rules 11, 19, 23, L1, V1] Members, lint inheritance, layer order, toolchain, rustflags, one version..."
 python3 scripts/audit/workspace.py || ERROR=1
 
 echo "[Rules 7, 10, 17, 18] cargo clippy --workspace --all-targets -D warnings..."

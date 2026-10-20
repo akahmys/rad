@@ -66,7 +66,7 @@ fn call(req: CallReq) -> Result<CallRes, Error> {
 rad_sdk::module! {
     wit: "../../wit/kernel/kernel.wit",
     name: "mcp",
-    version: "0.1.0",
+    version: env!("CARGO_PKG_VERSION"),
     methods: {
         "mcp.tools.list" => list,
         "mcp.tools.call" => call,

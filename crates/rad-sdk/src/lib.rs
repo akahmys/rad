@@ -4,7 +4,7 @@
 //! rad_sdk::module! {
 //!     wit:     "../../wit/kernel/kernel.wit",
 //!     name:    "context",
-//!     version: "0.3.1",
+//!     version: env!("CARGO_PKG_VERSION"),
 //!     methods: {
 //!         "context.optimize" => optimize,
 //!         "context.digest"   => digest,

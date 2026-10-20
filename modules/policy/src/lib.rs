@@ -56,7 +56,7 @@ fn check(req: CheckReq) -> CheckRes {
 rad_sdk::module! {
     wit: "../../wit/kernel/kernel.wit",
     name: "policy",
-    version: "0.1.0",
+    version: env!("CARGO_PKG_VERSION"),
     methods: {
         "policy.check" => rad_sdk::infallible(check),
     }

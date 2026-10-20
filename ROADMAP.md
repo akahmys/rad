@@ -19,17 +19,30 @@ not a log; history is in git.
   gate unpiped (ADR-0004, second amendment). The 27 existing snapshot directories
   were deleted; the volume went from 289 Gi free to 358 Gi (`df -h`,
   2026-10-20).
-- **Next**: Phase 71's re-validation items, in the order §2 lists them. Two of
+- **After that**: Phase 71's re-validation items, in the order §2 lists them. Two of
   them are blocked on a record (§3's questions 2 and 5), and question 5 is the
   one to settle first because stage 9's acceptance criterion rests on it.
   Phase 75 (Rule 9, `let_underscore_must_use`, 362 sites) is unstarted and
   unblocked, so it is the alternative if the records are not wanted yet.
-- **Unresolved problems**: whether closing Phase 76 sets a version — §2 says a
-  milestone's version is set after it closes, and no version was set because
-  §5's numbering is undecided; §3's question 5 — nothing in §9.3 moves the main
+- **Done**: AWU 1005 — one workspace version, 0.9.0, inherited by every
+  member but the detached template and reported by every module's manifest
+  (ADR-0008); `workspace.py` holds it.
+- **Next**: AWU 1006 — Phase 76's close sets 0.10.0, with §5's row, the V3
+  check and the local tag. It waits on AWU 1005 being committed, since the tag
+  belongs on the commit that sets the version and not on one that also unifies
+  it.
+- **Unresolved problems**: §3's question 5 — nothing in §9.3 moves the main
   loop, and `ext/` cannot empty without it; stage 8's `CompleteTask`, which no
-  module owns; the release numbering in §5; the known flake in §4.
-- **Measured and not re-derivable from the code**: nothing drives the snapshot
+  module owns; the known flake in §4.
+- **Measured and not re-derivable from the code**: switching a member's
+  version back to one cargo has already built does not rebuild its component.
+  In AWU 1005's control, `modules/mcp` went 0.9.0 → 0.1.0 → 0.9.0, and the
+  last build left the 0.1.0 component in place; `touch` on its source was what
+  rebuilt it. Cargo found the 0.9.0 fingerprint fresh while the uplifted
+  `.wasm` was the 0.1.0 one. A version it has not built before is rebuilt, so
+  AWU 1006's 0.10.0 is not exposed, and the clientInfo test is what would say
+  so if it were.
+- Also measured: nothing drives the snapshot
   path from a native test. `execute_pending_calls` runs in the guest and its
   `call_host` result is discarded, so what holds the call site to the
   derivation is the build: reverting it to `.` leaves `snapshot_targets` and
@@ -113,8 +126,28 @@ only "nothing" — several of those last permanently, since no script holds "a
 structural absence is a type".
 
 One rule per unit, each landing its fix and its check in the same commit
-(AGENTS.md, "Changing the rules"). Largest first by what stands in the way:
+(AGENTS.md, "Changing the rules"). Largest first by what stands in the way,
+after the version rules, which ADR-0008 decided and Phase 76's close is waiting
+on:
 
+- [x] AWU 1005: one version (ADR-0008). `[workspace.package] version = "0.9.0"`;
+      the 18 non-detached members take `version.workspace = true`; the 13
+      modules' manifests report `env!("CARGO_PKG_VERSION")`; `TESTING.md` V1
+      and V2 restated; `workspace.py` checks V1. The number does not move in
+      this unit. **DoD**: `workspace.py` fails on a member given back its own
+      `version`, and on the detached template given `version.workspace`; the
+      MCP `clientInfo` and `rad --version` report the same version. **Result**:
+      the three mutations each fail `workspace.py` with their own V1 message —
+      the third only after the check was moved ahead of `cargo metadata`, which
+      cannot read a workspace whose version is missing and had been failing
+      first, with a traceback and no message. `the_server_is_told_rads_own_version`
+      in `tests/mcp_module_tests.rs` records the `initialize` request's
+      `clientInfo`; with `modules/mcp` given back `version = "0.1.0"` it fails on
+      `"0.1.0"` against `"0.9.0"`. `rad --version` prints `rad 0.9.0`
+- [ ] AWU 1006: Phase 76's close sets 0.10.0. §5 gains its row, the commit
+      carries the local tag `v0.10.0` (V4), and `workspace.py` checks V3.
+      **DoD**: `workspace.py` fails when §5's last row and `Cargo.toml`
+      disagree, and passes at 0.10.0
 - [ ] Rule 9: `let_underscore_must_use`, 362 sites, most of them best-effort
       channel sends — the rule may need restating before it can be held
 - [ ] Rule 18: `print_stdout` and `print_stderr`, 168 sites, 4 of them the `ui`
@@ -373,12 +406,13 @@ a partial count. It did not reproduce across five subsequent full runs, and the
 failing test's name was not captured. Recorded so a recurrence is recognised
 rather than investigated from scratch.
 
-**Release numbering is inconsistent with its own record.** `Cargo.toml` says
-0.8.0, set on 2026-07-07 by `aa56b99`. The completed-phase list in
-`docs/plans-archive.md` labels phases up to `(v0.75.0)`, and those labels were
-never written into any manifest. The only tag in the repository is `v0.0.0`,
-which points at `c402bb3`, a security commit from 2026-07-04, not a release.
-§5 records what exists; what the labels were meant to mean is undecided.
+**Release numbering — decided by ADR-0008, closed by AWU 1005 and 1006.**
+Until those land, three numbers disagree: the root, `ext/rad-orchestrator` and
+`models` say 0.9.0, the other 16 members 0.1.0, and the 13 module manifests a
+hand-written `"0.1.0"` — which is what `modules/mcp` reports to MCP servers as
+`rad`'s version. The phase labels up to `(v0.75.0)` in `docs/plans-archive.md`
+and the `v0.0.0` tag on `c402bb3`, a security commit from 2026-07-04, stay as
+history; they were never releases.
 
 **Merge `ARCHITECTURE.md` and `ARCHITECTURE-NEXT.md`, and fold still-current
 rationale out of `docs/plans-archive.md` into the result.** One pass, not three:

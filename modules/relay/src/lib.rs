@@ -68,7 +68,7 @@ fn spin(_req: SpinReq) -> Result<SpinRes, Error> {
 rad_sdk::module! {
     wit: "../../wit/kernel/kernel.wit",
     name: "relay",
-    version: "0.1.0",
+    version: env!("CARGO_PKG_VERSION"),
     methods: {
         "relay.hop"      => hop,
         "relay.hop_post" => rad_sdk::infallible(hop_post),

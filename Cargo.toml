@@ -1,6 +1,6 @@
 [package]
 name = "rad"
-version = "0.9.0"
+version.workspace = true
 edition = "2024"
 license = "MIT"
 # Held equal to rust-toolchain.toml's channel.
@@ -19,6 +19,11 @@ cast_possible_wrap = "deny"                 # no cast that can turn a value nega
 cast_sign_loss = "deny"                     # no cast that can drop a sign
 float_cmp = "deny"                          # no == between floats
 dbg_macro = "deny"                          # no dbg! left in the tree
+
+# The one version (ADR-0008). Every member but the detached template inherits it,
+# and closing a milestone raises MINOR (TESTING.md V1, V2).
+[workspace.package]
+version = "0.9.0"
 
 [workspace.dependencies]
 serde = { version = "1.0", features = ["derive"] }

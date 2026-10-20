@@ -34,7 +34,7 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 | Step | Rules |
 | :--- | :--- |
 | Toolchain: `rust-version`, `rust-toolchain.toml` and the running `rustc` agree | — |
-| [`workspace.py`](scripts/audit/workspace.py): members, lint inheritance, layer order, toolchain, `rustflags` | 11, 19, 23, L1 |
+| [`workspace.py`](scripts/audit/workspace.py): members, lint inheritance, layer order, toolchain, `rustflags`, one version | 11, 19, 23, L1, V1 |
 | `cargo clippy --workspace --all-targets -- -D warnings`, with `[workspace.lints]` | 7, 10, 17, 18 |
 | `cargo clippy --target wasm32-wasip2` over every member under `modules/` and `ext/` | 22 |
 | `cargo fmt --all --check` | 10 |

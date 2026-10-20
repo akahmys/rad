@@ -97,7 +97,7 @@ fn fetch(req: FetchReq) -> Result<FetchRes, Error> {
 rad_sdk::module! {
     wit: "../../wit/kernel/kernel.wit",
     name: "net",
-    version: "0.1.0",
+    version: env!("CARGO_PKG_VERSION"),
     methods: {
         "net.fetch" => fetch,
     }

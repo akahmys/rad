@@ -148,7 +148,7 @@ fn call(req: CallReq) -> Result<CallRes, Error> {
 rad_sdk::module! {
     wit: "../../wit/kernel/kernel.wit",
     name: "skills",
-    version: "0.1.0",
+    version: env!("CARGO_PKG_VERSION"),
     methods: {
         "skills.tools.list" => rad_sdk::infallible(list),
         "skills.tools.call" => call,

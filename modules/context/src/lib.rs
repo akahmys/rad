@@ -105,7 +105,7 @@ rad_sdk::module! {
     // itself a Wasm extension until stage 8; once it is a module it can call
     // `context.optimize` directly and this drops the `-tools`.
     name: "context-tools",
-    version: "0.1.0",
+    version: env!("CARGO_PKG_VERSION"),
     methods: {
         "context-tools.optimize" => optimize,
     }

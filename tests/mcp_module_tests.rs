@@ -23,7 +23,7 @@ fn mcp_wasm() -> PathBuf {
 /// `flush` on every write is not optional — Python block-buffers a pipe, so
 /// without it the handshake reply never arrives and the module times out.
 const FAKE_SERVER: &str = r#"
-import json, sys
+import json, os, sys
 
 TOOL = {
     "name": "fake_echo",
@@ -45,6 +45,9 @@ for line in sys.stdin:
         continue
     method, rid = req.get("method"), req.get("id")
     if method == "initialize":
+        # Recorded for the test that compares it with `rad --version`.
+        with open(os.path.join(os.path.dirname(__file__), "client_info.json"), "w") as f:
+            json.dump(req.get("params", {}).get("clientInfo"), f)
         reply({"jsonrpc": "2.0", "id": rid, "result": {
             "protocolVersion": "2024-11-05",
             "capabilities": {"tools": {}},
@@ -133,6 +136,21 @@ fn a_server_is_spawned_handshaken_and_its_tools_listed() {
         tools[0]["function"]["parameters"]["properties"]["text"]["type"],
         "string"
     );
+}
+
+/// The module introduces itself as `rad` with `rad`'s version. It reports its
+/// own crate's version, which matched nothing until every member inherited one
+/// workspace version: MCP servers were told 0.1.0 while `rad --version` said
+/// 0.9.0 (ADR-0008).
+#[test]
+fn the_server_is_told_rads_own_version() {
+    let f = fixture();
+    call(&f.kernel, "mcp.tools.list", "{}").expect("listing should succeed");
+    let recorded = std::fs::read_to_string(f._dir.path().join("client_info.json"))
+        .expect("the server records the initialize request's clientInfo");
+    let info: serde_json::Value = serde_json::from_str(&recorded).unwrap();
+    assert_eq!(info["name"], "rad");
+    assert_eq!(info["version"], env!("CARGO_PKG_VERSION"), "{info}");
 }
 
 #[test]

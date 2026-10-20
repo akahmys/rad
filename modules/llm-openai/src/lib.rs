@@ -117,7 +117,7 @@ fn next(_req: NextReq) -> Result<NextRes, Error> {
 rad_sdk::module! {
     wit: "../../wit/kernel/kernel.wit",
     name: "llm-openai",
-    version: "0.1.0",
+    version: env!("CARGO_PKG_VERSION"),
     methods: {
         "llm.generate" => generate,
         "llm.next" => next,

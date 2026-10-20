@@ -26,7 +26,7 @@ fn say(req: SayReq) -> Result<SayRes, Error> {
 rad_sdk::module! {
     wit: "../../wit/kernel/kernel.wit",
     name: "echo",
-    version: "0.1.0",
+    version: env!("CARGO_PKG_VERSION"),
     methods: {
         "echo.say" => say,
     }

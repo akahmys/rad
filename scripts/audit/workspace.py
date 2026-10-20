@@ -13,11 +13,14 @@
    version the gate runs on is the version the manifest claims.
 5. No cargo configuration sets `rustflags` beyond `ALLOWED_RUSTFLAGS`, since
    `rustflags` can switch any lint off without a trace in the code.
+6. One version (TESTING.md V1, ADR-0008): the root declares
+   `[workspace.package] version`, every member takes `version.workspace = true`
+   and states no version of its own, and a `DETACHED` member does the opposite —
+   it is copied out of the workspace, where inheriting would not build.
 
-Not checked, because the tree does not pass them yet; both are in ROADMAP.md
-section 4 with their counts: every dependency declared once in
-`[workspace.dependencies]` (22 external ones are not), and one version for the
-whole workspace (there is no `[workspace.package]` to inherit from).
+Not checked, because the tree does not pass it yet; it is in ROADMAP.md
+section 4 with its count: every dependency declared once in
+`[workspace.dependencies]` (22 external ones are not).
 """
 
 import json
@@ -33,6 +36,13 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 LINTS = re.compile(r"^\[lints\]\s*\nworkspace\s*=\s*true\s*$", re.MULTILINE)
 CHANNEL = re.compile(r'^channel\s*=\s*"([0-9.]+)"', re.MULTILINE)
 RUST_VERSION = re.compile(r'^rust-version\s*=\s*"([0-9.]+)"', re.MULTILINE)
+WORKSPACE_VERSION = re.compile(
+    r'^\[workspace\.package\]\s*\n(?:[^\[\n][^\n]*\n|\n)*?version\s*=\s*"[0-9]+\.[0-9]+\.[0-9]+"',
+    re.MULTILINE,
+)
+OWN_VERSION = re.compile(r'^version\s*=\s*"', re.MULTILINE)
+PACKAGE_TABLE = re.compile(r'^\[package\]\s*\n(?:[^\[\n][^\n]*\n|\n)*', re.MULTILINE)
+INHERITED_VERSION = re.compile(r'^version\.workspace\s*=\s*true\s*$', re.MULTILINE)
 
 
 def metadata() -> dict:
@@ -55,6 +65,17 @@ def check_package(pkg: dict) -> list[str]:
     text = Path(pkg["manifest_path"]).read_text()
     if not LINTS.search(text) or re.search(r"^\[lints\.", text, re.MULTILINE):
         out.append(f"  {name}: does not declare `[lints] workspace = true`")
+
+    # Only the `[package]` table: the root manifest's `[workspace.package]`
+    # states the version every member inherits, and is not the root's own.
+    package = PACKAGE_TABLE.search(text)
+    table = package.group(0) if package else ""
+    inherits, own = INHERITED_VERSION.search(table), OWN_VERSION.search(table)
+    if name in DETACHED:
+        if inherits or not own:
+            out.append(f"  {name}: a detached member states its own version (V1)")
+    elif own or not inherits:
+        out.append(f"  {name}: does not take `version.workspace = true` (V1)")
 
     if name in DETACHED:
         for dep in pkg["dependencies"]:
@@ -134,8 +155,20 @@ def cargo_config() -> list[str]:
     return out
 
 
+def workspace_version() -> list[str]:
+    text = (ROOT / "Cargo.toml").read_text()
+    if not WORKSPACE_VERSION.search(text):
+        return ["  Cargo.toml: no `[workspace.package] version` for members to inherit (V1)"]
+    return []
+
+
 def main() -> int:
-    failures = toolchain() + cargo_config()
+    failures = toolchain() + cargo_config() + workspace_version()
+    if any("(V1)" in f for f in failures):
+        # `cargo metadata` cannot read a workspace whose members inherit a
+        # version that is not there, so report that before asking it.
+        print("\n".join(failures))
+        return 1
     for pkg in metadata()["packages"]:
         failures += check_package(pkg)
     if failures:

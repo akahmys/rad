@@ -131,7 +131,7 @@ fn leak(req: RunReq) -> Result<RunRes, Error> {
 rad_sdk::module! {
     wit: "../../wit/kernel/kernel.wit",
     name: "spawn",
-    version: "0.1.0",
+    version: env!("CARGO_PKG_VERSION"),
     methods: {
         "spawn.run" => run,
         "spawn.pipe" => pipe,

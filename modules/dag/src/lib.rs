@@ -150,7 +150,7 @@ fn get(_req: GetReq) -> Result<serde_json::Value, Error> {
 rad_sdk::module! {
     wit: "../../wit/kernel/kernel.wit",
     name: "dag",
-    version: "0.1.0",
+    version: env!("CARGO_PKG_VERSION"),
     methods: {
         "dag.open"          => open,
         "dag.get"           => get,
