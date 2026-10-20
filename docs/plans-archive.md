@@ -1454,12 +1454,13 @@ toolchain is unpinned, with `rustc` 1.97.1 running.
 an exempt path in the document check until the architecture merge in §4
 dissolves it, and the exemption is written next to that queue entry.
 
-# Phase 76 — Snapshot scope (closed 2026-10-20, no version set)
+# Phase 76 — Snapshot scope (closed 2026-10-20, versioned 0.10.0)
 
 Moved here from `ROADMAP.md` when the phase closed (PLANNING.md section 6). The
 reasoning for each unit is in its commit message and in ADR-0007; what is still
-open is in `ROADMAP.md`. No version was set on closing: §5's release numbering
-is an open question there, and the human has not decided it.
+open is in `ROADMAP.md`. No version was set on closing, because the release numbering
+was still undecided; ADR-0008 then decided it and AWU 1006 set 0.10.0 for this
+phase.
 
 AWU 1002–1004 are this phase's. They are not the "AWU 1002+" Phase 74's
 checklist above planned for the rule units; those are Phase 75's and take their

@@ -24,13 +24,11 @@ not a log; history is in git.
   one to settle first because stage 9's acceptance criterion rests on it.
   Phase 75 (Rule 9, `let_underscore_must_use`, 362 sites) is unstarted and
   unblocked, so it is the alternative if the records are not wanted yet.
-- **Done**: AWU 1005 — one workspace version, 0.9.0, inherited by every
-  member but the detached template and reported by every module's manifest
-  (ADR-0008); `workspace.py` holds it.
-- **Next**: AWU 1006 — Phase 76's close sets 0.10.0, with §5's row, the V3
-  check and the local tag. It waits on AWU 1005 being committed, since the tag
-  belongs on the commit that sets the version and not on one that also unifies
-  it.
+- **Done**: AWU 1005 and 1006 — one workspace version inherited by every
+  member but the detached template and reported by every module's manifest,
+  set to 0.10.0 by Phase 76's close and recorded in §5 (ADR-0008).
+  `workspace.py` holds V1 and V3. The local tag `v0.10.0` goes on the commit
+  that sets it.
 - **Unresolved problems**: §3's question 5 — nothing in §9.3 moves the main
   loop, and `ext/` cannot empty without it; stage 8's `CompleteTask`, which no
   module owns; the known flake in §4.
@@ -144,10 +142,13 @@ on:
       in `tests/mcp_module_tests.rs` records the `initialize` request's
       `clientInfo`; with `modules/mcp` given back `version = "0.1.0"` it fails on
       `"0.1.0"` against `"0.9.0"`. `rad --version` prints `rad 0.9.0`
-- [ ] AWU 1006: Phase 76's close sets 0.10.0. §5 gains its row, the commit
+- [x] AWU 1006: Phase 76's close sets 0.10.0. §5 gains its row, the commit
       carries the local tag `v0.10.0` (V4), and `workspace.py` checks V3.
       **DoD**: `workspace.py` fails when §5's last row and `Cargo.toml`
-      disagree, and passes at 0.10.0
+      disagree, and passes at 0.10.0. **Result**: with the row removed it
+      fails "section 5 ends at 0.9.0, Cargo.toml states 0.10.0", with the
+      version left at 0.9.0 it fails the reverse, and both files compared
+      byte for byte after restoring
 - [ ] Rule 9: `let_underscore_must_use`, 362 sites, most of them best-effort
       channel sends — the rule may need restating before it can be held
 - [ ] Rule 18: `print_stdout` and `print_stderr`, 168 sites, 4 of them the `ui`
@@ -406,13 +407,11 @@ a partial count. It did not reproduce across five subsequent full runs, and the
 failing test's name was not captured. Recorded so a recurrence is recognised
 rather than investigated from scratch.
 
-**Release numbering — decided by ADR-0008, closed by AWU 1005 and 1006.**
-Until those land, three numbers disagree: the root, `ext/rad-orchestrator` and
-`models` say 0.9.0, the other 16 members 0.1.0, and the 13 module manifests a
-hand-written `"0.1.0"` — which is what `modules/mcp` reports to MCP servers as
-`rad`'s version. The phase labels up to `(v0.75.0)` in `docs/plans-archive.md`
-and the `v0.0.0` tag on `c402bb3`, a security commit from 2026-07-04, stay as
-history; they were never releases.
+~~**Release numbering is inconsistent with its own record.**~~ Closed by
+ADR-0008 and AWU 1005–1006: one version, 0.10.0, held by `workspace.py`. The
+phase labels up to `(v0.75.0)` in `docs/plans-archive.md` and the `v0.0.0` tag
+on `c402bb3`, a security commit from 2026-07-04, stay as history; they were
+never releases.
 
 **Merge `ARCHITECTURE.md` and `ARCHITECTURE-NEXT.md`, and fold still-current
 rationale out of `docs/plans-archive.md` into the result.** One pass, not three:
@@ -455,3 +454,4 @@ What the manifests and the tags actually say. The phase labels in
 |---|---|---|---|
 | 0.8.0 | 2026-07-07 | `aa56b99` | — |
 | 0.9.0 | 2026-10-20 | the commit tagged `v0.9.0` | Phase 74 — Harness Rebuild |
+| 0.10.0 | 2026-10-20 | the commit tagged `v0.10.0` | Phase 76 — Snapshot scope |

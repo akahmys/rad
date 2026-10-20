@@ -17,6 +17,9 @@
    `[workspace.package] version`, every member takes `version.workspace = true`
    and states no version of its own, and a `DETACHED` member does the opposite —
    it is copied out of the workspace, where inheriting would not build.
+7. The last row of ROADMAP.md section 5 states the workspace version (V3), so
+   a version cannot be set without being recorded, nor recorded without being
+   set. Only the last row: the earlier ones are history and are not re-read.
 
 Not checked, because the tree does not pass it yet; it is in ROADMAP.md
 section 4 with its count: every dependency declared once in
@@ -40,6 +43,7 @@ WORKSPACE_VERSION = re.compile(
     r'^\[workspace\.package\]\s*\n(?:[^\[\n][^\n]*\n|\n)*?version\s*=\s*"[0-9]+\.[0-9]+\.[0-9]+"',
     re.MULTILINE,
 )
+RELEASE_ROW = re.compile(r'^\| ([0-9]+\.[0-9]+\.[0-9]+) \|', re.MULTILINE)
 OWN_VERSION = re.compile(r'^version\s*=\s*"', re.MULTILINE)
 PACKAGE_TABLE = re.compile(r'^\[package\]\s*\n(?:[^\[\n][^\n]*\n|\n)*', re.MULTILINE)
 INHERITED_VERSION = re.compile(r'^version\.workspace\s*=\s*true\s*$', re.MULTILINE)
@@ -157,8 +161,20 @@ def cargo_config() -> list[str]:
 
 def workspace_version() -> list[str]:
     text = (ROOT / "Cargo.toml").read_text()
-    if not WORKSPACE_VERSION.search(text):
+    found = WORKSPACE_VERSION.search(text)
+    if not found:
         return ["  Cargo.toml: no `[workspace.package] version` for members to inherit (V1)"]
+    version = re.search(r'"([0-9.]+)"', found.group(0)).group(1)
+
+    roadmap = (ROOT / "ROADMAP.md").read_text()
+    start = roadmap.find("\n## 5. Releases")
+    if start < 0:
+        return ["  ROADMAP.md: no section 5 to record releases in (V3)"]
+    rows = RELEASE_ROW.findall(roadmap[start:])
+    if not rows:
+        return ["  ROADMAP.md section 5: no release rows (V3)"]
+    if rows[-1] != version:
+        return [f"  ROADMAP.md section 5 ends at {rows[-1]}, Cargo.toml states {version} (V3)"]
     return []
 
 

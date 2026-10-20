@@ -73,3 +73,27 @@ unconditional so that nobody has to judge what a milestone was.
   stays the human's decision (V5), and nothing here approaches it.
 - Whether a tag is pushed stays a separate instruction each time, like any
   push.
+
+## Amendment, 2026-10-20
+
+How `workspace.py` holds the decision, settled while AWU 1005 and 1006
+implemented it.
+
+**V1 is reported before `cargo metadata` runs.** A workspace whose members
+inherit a version the root does not declare cannot be read by `cargo metadata`
+at all. The first version of the check ran after it, so removing the root's
+version failed the gate with a Python traceback and no message — exit 1, and
+nothing saying why. The negative control showed it: it failed, but not for the
+reason it was written to catch. The check now runs first and names the missing
+line.
+
+**V1 reads the `[package]` table only.** The root manifest holds both
+`[workspace.package] version`, which members inherit, and its own `[package]`,
+which inherits like any other member. The first version matched the workspace
+line as the root's own and failed the root.
+
+**V3 compares the last row of `ROADMAP.md` section 5 only.** Earlier rows are
+history, and history stays as it was written even where it reads oddly now —
+0.8.0's row names a hash rather than a tag. A version cannot be set without a
+row, nor a row added without the version, which are the two mistakes a release
+can make; whether the row's date and "set by" are right is held by review.
