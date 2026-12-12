@@ -200,12 +200,16 @@ CASES: list[Case] = [
     ("git_guard.py: a commit made by plumbing",
      GUARD, hook_call("git cat-file -p HEAD"), hook_call("git commit-tree HEAD^{tree}"),
      lambda: None, 2),
+    ("rss_guard.py: a process past its memory",
+     [PY, "scripts/audit/rss_guard.py", PY, "-c", "import sys; exec(sys.stdin.read())"],
+     "import time; time.sleep(0.5)", "x = bytearray(256 << 20); import time; time.sleep(2)",
+     lambda: None, 137),
 ]
 
 
 def run(command: list[str], stdin: Optional[str]) -> int:
     return subprocess.run(command, cwd=COPY, input=stdin, capture_output=True, text=True,
-                          env=dict(os.environ), check=False).returncode
+                          env=dict(os.environ, RSS_GUARD_MIB="64"), check=False).returncode
 
 
 def main() -> int:

@@ -156,11 +156,21 @@ if ! python3 scripts/audit/tests.py; then
     echo "=== AUDIT FAILED ==="; exit 1
 fi
 
-echo "[Gate] cargo test --workspace..."
-if out=$(cargo test --workspace --no-fail-fast --quiet 2>&1); then
-    echo "  PASS ($(grep -oE 'test result: ok\. [0-9]+ passed' <<<"$out" \
-        | awk '{s += $4} END {print s + 0}') tests)"
-else grep -E "^test .* FAILED|^error|panicked" <<<"$out" | head -20; fail "cargo test"; fi
+# Each test binary behind rss_guard.py, so that a test that runs away is killed
+# rather than taking the machine down; doctests run without it, rustdoc taking
+# no runner (ADR-0012).
+echo "[Gate] cargo test --workspace, each binary under a memory and CPU limit..."
+guard_log=target/rss_guard-gate.log; rm -f "$guard_log"
+host=$(rustc -vV | sed -nE 's/^host: //p' | tr 'a-z-' 'A-Z_')
+if out=$(env "CARGO_TARGET_${host}_RUNNER=$PWD/scripts/audit/rss_guard.py" \
+        RSS_GUARD_MIB="$(setting TEST_GUARD_MIB)" \
+        RSS_GUARD_CPU_SECONDS="$(setting TEST_GUARD_CPU_SECONDS)" \
+        RSS_GUARD_LOG="$PWD/$guard_log" cargo test --workspace --no-fail-fast --quiet 2>&1); then
+    passed=$(grep -oE 'test result: ok\. [0-9]+ passed' <<<"$out" | awk '{s += $4} END {print s + 0}')
+    guarded=$(wc -l <"$guard_log" 2>/dev/null | tr -d ' ')
+    if [ "${guarded:-0}" -eq 0 ]; then fail "rss_guard.py logged nothing: the test binaries ran unguarded"
+    else echo "  PASS ($passed tests, $guarded binaries guarded)"; fi
+else grep -E "^test .* FAILED|^error|panicked|^rss_guard" <<<"$out" | head -20; fail "cargo test"; fi
 
 if [ $ERROR -ne 0 ]; then echo "=== AUDIT FAILED ==="; exit 1; fi
 if [ -z "$clean_at_start" ] && [ -n "$head_at_start" ] && [ -z "$(git status --porcelain)" ] \

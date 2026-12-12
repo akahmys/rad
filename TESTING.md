@@ -133,7 +133,7 @@ changes the API to fit the test rather than the other way round.
 
 | Check | Requirement |
 | :--- | :--- |
-| `./scripts/audit/verify_compliance.sh` | ends `=== AUDIT PASSED ===`. It runs every mechanical check and then the tests. Run it with no edit in flight |
+| `./scripts/audit/verify_compliance.sh` | ends `=== AUDIT PASSED ===`. It runs every mechanical check and then the tests, each test binary behind [`rss_guard.py`](scripts/audit/rss_guard.py), killed with its descendants past the memory and CPU time `project.py` sets, its doctests unguarded. Run it with no edit in flight |
 | `ROADMAP.md` section 1 | overwritten (PLANNING.md section 1) |
 
 The gate is the authority, and `.github/workflows/ci.yml` calls it rather than

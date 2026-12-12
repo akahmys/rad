@@ -75,8 +75,10 @@ not a log; history is in git.
   advisories included, and fails offline (ADR-0012's ninth amendment). The 36
   advisories §4 listed were against dependencies AWU 1008 deleted; none is
   outstanding.
-- **Next**: AWU 1019, `rss_guard.py` and the gate's tests under it, the
-  checklist's order.
+- **Done**: AWU 1019 — the gate's test binaries run behind `rss_guard.py`,
+  killed past 2048 MiB or 1800 CPU seconds (ADR-0012's tenth amendment). 25
+  selftest cases.
+- **Next**: AWU 1020, `mutants.py` (T11).
 - **Unresolved problems**: how a release is distributed, open in ADR-0008's
   2026-12-12 amendment and needed before 0.11.0. The known flake in §4
   concerns code Phase 79 deletes.
@@ -137,8 +139,9 @@ delete the old code first, so that no rule needs an exemption for it.
       known advisory fails the gate's `cargo deny` step. **Result**:
       `smallvec` 1.6.0 failed it on RUSTSEC-2021-0003, and an unreachable
       network failed it too
-- [ ] AWU 1019: `rss_guard.py`, and the gate's tests run under it. **DoD**: a
-      planted test that allocates past the limit is killed and fails the gate
+- [x] AWU 1019: `rss_guard.py`, and the gate's tests run under it. **DoD**: a
+      planted test that allocates past the limit is killed and fails the gate.
+      **Result**: killed at 2178 MiB of 2048, the gate's one failure
 - [ ] AWU 1020: `mutants.py` (T11). **DoD**: a planted function no test checks
       leaves a missed mutant, which fails the run
 - [ ] AWU 1021: `fuzz/` outside the workspace and its check (T7), and the

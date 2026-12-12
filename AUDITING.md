@@ -44,7 +44,7 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 | [`source.py`](scripts/audit/source.py) `--ignores`: a test switched off names what it needs | T3 |
 | [`selftest.py`](scripts/audit/selftest.py): each script above and each hook's check, on a copy of the tree as it is and with the defect it exists to find | TESTING.md T4 |
 | [`tests.py`](scripts/audit/tests.py): every test the gate runs is in its member's `test-list.txt`, and every listed test exists; a failure ends the gate before the tests run | TESTING.md T2 |
-| `cargo test --workspace --no-fail-fast` | TESTING.md section 4 |
+| `cargo test --workspace --no-fail-fast`, each test binary behind [`rss_guard.py`](scripts/audit/rss_guard.py) under `TEST_GUARD_MIB` and `TEST_GUARD_CPU_SECONDS`, failing if the guard logged no binary | TESTING.md section 4 |
 
 **What is not in it**, each with its reason and its entry in `ROADMAP.md`
 section 4:

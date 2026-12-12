@@ -276,3 +276,16 @@ crate has none, and the check passed.
 Shown to fire: in a copy of the tree, a dependency on `smallvec` 1.6.0 failed
 the check on RUSTSEC-2021-0003; with every proxy pointed at a closed port, the
 check failed on the fetch.
+
+## Amendment, 2026-12-13: the memory guard
+
+AWU 1019 took brodo's `rss_guard.py` unchanged but for its text, and its gate
+step: each test binary runs behind it, killed with its descendants past
+`TEST_GUARD_MIB`, 2048, or `TEST_GUARD_CPU_SECONDS`, 1800, brodo's values set
+in `project.py`; the step fails if the guard logged no binary. brodo's failure
+when no test passed was left out, since `rad` has none until Phase 79 and
+`tests.py` already holds a test deleted.
+
+Shown to fire: a planted test growing by 64 MiB at a time was killed at 2178
+MiB and failed the gate, its only failure. `selftest.py` gained brodo's case, a
+process past 64 MiB killed with exit 137.
