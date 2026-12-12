@@ -133,3 +133,30 @@ a body's code lines, not its comments or blank lines: 50 passed and 51 failed.
 
 Every lint was shown to fire on a planted case in a scratch copy: Rules 1, 4,
 6, 7, 9, 10, 16, 17, 18 and 19, seventeen lints in all.
+
+## Amendment, 2026-12-13: the source checks
+
+AWU 1010 took brodo's `source.py` and `lint_filter.py` and its gate step for
+Rule 2, with three differences.
+
+- **Tests stay in companion `tests.rs` files**, `rad`'s T1, not brodo's, which
+  keeps them in a module at the end of the file. The human chose it on
+  2026-12-12, so that the 300-line file length counts production code and a
+  reader of production code does not read its tests. Production code is every
+  file under `src/` but a `tests.rs`; a production file may hold
+  `#[cfg(test)]` only above `mod tests;`. The gate's inline check of declared
+  companion files moved into `source.py`.
+- **Rule 1's file length is held** by a line count of every `.rs` file, not
+  by a count of functions.
+- **What rad does not have was left out**: brodo's checks of its one `unsafe`
+  module, since `unsafe_code` is `forbid` here, and of T15's scratch
+  directory, which arrives in AWU 1016. Rule 3's step arrives with the first
+  crate listed in `UNTRUSTED_INPUT`.
+
+Two defects were found by planting cases, and fixed: brodo's Rule 2 step ran
+`cargo clippy --lib --bins`, which fails outright on a package with no
+library, so a planted `unwrap` "failed" the step for that reason alone; and a
+`fn` whose body began on its own line was not read for calls, so a one-line
+function calling itself was not recursion. Each check was then shown to fail
+on its own defect, naming its rule, and to pass the case beside it it must let
+through.

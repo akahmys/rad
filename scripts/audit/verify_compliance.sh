@@ -45,6 +45,26 @@ elif [ $clippy_status -ne 0 ]; then
     grep -E "^(error|warning)" <<<"$clippy_out" | sort -u | head -20; fail "clippy"
 else echo "  PASS"; fi
 
+# Rule 2 applies to production code only, so it runs apart from the clippy step
+# above, on the default targets, libraries and binaries without their tests
+# (`--lib` fails on a package that has none). It warns rather than
+# denies, and fails if clippy does not finish: a finding that stopped one crate's
+# build would leave the crates above it unlinted. The workspace lints fire here
+# too; lint_filter.py keeps the step to its own.
+echo "[Rule 2] No panic in production code..."
+if json=$(cargo clippy --workspace --all-features --quiet --message-format=json -- \
+        -W clippy::unwrap_used -W clippy::expect_used -W clippy::panic \
+        -W clippy::unreachable -W clippy::todo -W clippy::unimplemented 2>/dev/null); then
+    python3 scripts/audit/lint_filter.py clippy::unwrap_used clippy::expect_used \
+        clippy::panic clippy::unreachable clippy::todo clippy::unimplemented <<<"$json" || ERROR=1
+else fail "clippy did not finish on the workspace"; fi
+
+echo "[Rules 1, 2, 15, 19, T1] File length, no assert!, no unbounded recursion, exceptions only for listed lints, tests in tests.rs..."
+python3 scripts/audit/source.py || ERROR=1
+
+echo "[Rules 8, 9] No String or anyhow errors outside an application crate, no errors filtered away..."
+python3 scripts/audit/source.py --errors || ERROR=1
+
 echo "[Rule 10] cargo fmt --all --check..."
 if cargo fmt --all --check >/dev/null 2>&1; then echo "  PASS"
 else cargo fmt --all --check 2>&1 | grep '^Diff in' | sort -u; fail "run 'cargo fmt --all'"; fi
@@ -118,29 +138,8 @@ fi
 [ $ERROR -eq 0 ] && echo "  PASS"
 [ $BEFORE -eq 0 ] || ERROR=1
 
-echo "[T1, T3] Companion test files declared, and no test switched off..."
-# T3: an `#[ignore]` must say what the repository lacks, so a disabled test
-# cannot hide as a plain attribute.
-ignores=$(git ls-files '*.rs' | xargs grep -n '#\[ignore' 2>/dev/null \
-    | grep -v '#\[ignore = "needs ' || true)
-# T1: every `tests.rs` under `src/` is declared by its parent module, so a
-# companion file cannot sit there unreached.
-undeclared=$(python3 - <<'PY'
-import pathlib, re, subprocess
-root = pathlib.Path(".")
-tracked = subprocess.run(["git", "ls-files"], capture_output=True, text=True).stdout.split()
-for name in (f for f in tracked if f.startswith("src/") and f.endswith("/tests.rs")):
-    parent = pathlib.Path(name).parent
-    if not any(
-        c.is_file() and re.search(r"^\s*mod tests;", c.read_text(), re.M)
-        for c in (root / f"{parent}.rs", root / parent / "mod.rs")
-    ):
-        print(f"  {name} is not declared by its parent module")
-PY
-)
-[ -z "$ignores" ] || { echo "$ignores"; fail "a test is switched off without saying what it needs"; }
-[ -z "$undeclared" ] || { echo "$undeclared"; fail "an undeclared companion test file"; }
-[ -n "$ignores$undeclared" ] || echo "  PASS"
+echo "[T3] No test switched off without naming what it needs..."
+python3 scripts/audit/source.py --ignores || ERROR=1
 
 echo "[Gate] cargo test --workspace..."
 if out=$(cargo test --workspace --no-fail-fast --quiet 2>&1); then

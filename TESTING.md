@@ -118,9 +118,9 @@ changes the API to fit the test rather than the other way round.
 
 | Rule | Requirement | Enforced by |
 | :--- | :--- | :--- |
-| **T1** | A test lives in a companion file — `src/<module>/tests.rs`, declared `#[cfg(test)] mod tests;` by its parent — or in `tests/` for an integration test. Never `#[cfg(test)]` inline in a production file | the gate: every `tests.rs` under `src/` is declared by its parent. 18 of them, all declared. That `#[cfg(test)]` appears in no production file is **nothing** |
+| **T1** | A test lives in a companion file — `src/<module>/tests.rs`, declared `#[cfg(test)] mod tests;` by its parent — or in `tests/` for an integration test. Never `#[cfg(test)]` anywhere else in a production file | [`source.py`](scripts/audit/source.py): a production file holds `#[cfg(test)]` only above `mod tests;`, and every `tests.rs` under `src/` is declared so |
 | **T2** | A tolerance is never loosened, and a test never deleted or disabled, without a record (PLANNING.md section 2) | **nothing**; review the diff of every test and tolerance |
-| **T3** | A test is `#[ignore]`d only as `#[ignore = "needs …"]`, naming something the repository does not hold | the gate. There are none today, which is the state the check holds |
+| **T3** | A test is `#[ignore]`d only as `#[ignore = "needs …"]`, naming something the repository does not hold | [`source.py`](scripts/audit/source.py) `--ignores`, directly or under `cfg_attr`, however the attribute's lines break; that the repository lacks what it names, **nothing** |
 | **T4** | A new test is shown to fail against the defect it guards: break the code, watch it fail, restore (section 2.1). The break is larger than any tolerance the test applies, or it cannot fail | **nothing**. It is the discipline section 2 exists for, and the only thing that can hold it is the unit's own record of having done it |
 | **T5** | A tolerance is a named constant defined once, never a literal at the comparison, so T2's review reads one line | nothing |
 | **T6** | A performance comparison takes the fastest of many runs of each variant, the variants run in turn, each from evicted caches and in a fresh process; it is run twice and states how far the runs agree | nothing. `rad` has no performance suite; the rule is here for when it has one |

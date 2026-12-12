@@ -50,8 +50,11 @@ not a log; history is in git.
 - **Done**: AWU 1009 — brodo's lint table and `clippy.toml`, Rule 1 at 50
   lines of code per function, `cargo doc -D warnings` in the gate (ADR-0012's
   second amendment).
-- **Next**: AWU 1010, `source.py` and `lint_filter.py`, with the file-length
-  check and the choice between `rad`'s T1 and brodo's for where tests live.
+- **Done**: AWU 1010 — `source.py`, `lint_filter.py` and the Rule 2 step:
+  Rules 1 (file length), 2, 8, 9, 15 and 19 and T1 and T3 held, tests kept in
+  companion `tests.rs` files (ADR-0012's third amendment).
+- **Next**: AWU 1011, `selftest.py`, so that each check so far is tried on a
+  planted case in every gate rather than once by hand.
 - **Unresolved problems**: how a release is distributed, open in ADR-0008's
   2026-12-12 amendment and needed before 0.11.0. The known flake in §4
   concerns code Phase 79 deletes.
@@ -82,8 +85,9 @@ delete the old code first, so that no rule needs an exemption for it.
       planted case and the gate passes without it. **Result**: 50 for
       functions and 300 for files (the latter held in AWU 1010); seventeen
       lints each fired on a planted case; `cargo doc -D warnings` joined the gate
-- [ ] AWU 1010: `source.py` and `lint_filter.py` (Rules 2, 8, 9, 15, 19, T1).
-      **DoD**: each check fails on a planted case
+- [x] AWU 1010: `source.py` and `lint_filter.py` (Rules 2, 8, 9, 15, 19, T1).
+      **DoD**: each check fails on a planted case. **Result**: 14 planted
+      cases each fail naming their rule, and their passing pairs pass
 - [ ] AWU 1011: `selftest.py`, trying every check so far on a copy of the
       tree. **DoD**: it fails when one check is broken into passing everything
 - [ ] AWU 1012: `tests.py` and `test-list.txt` (T2). **DoD**: a deleted test

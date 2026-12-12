@@ -33,22 +33,23 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 | Toolchain: `rust-version`, `rust-toolchain.toml` and the running `rustc` agree | — |
 | [`workspace.py`](scripts/audit/workspace.py): members, lint inheritance, layer order, toolchain, `rustflags`, one version, the release record | 11, 19, 23, L1, V1, V3 |
 | `cargo clippy --workspace --all-targets -- -D warnings`, with `[workspace.lints]` and `clippy.toml` | 1, 4, 6, 7, 9, 10, 16, 17, 18, 19 |
+| Rule 2's clippy lints over the libraries and binaries, without their tests, through [`lint_filter.py`](scripts/audit/lint_filter.py) | 2 |
+| [`source.py`](scripts/audit/source.py): file length, asserts, recursion, which lints an exception names, where tests live | 1, 2, 15, 19, T1 |
+| [`source.py`](scripts/audit/source.py) `--errors`: untyped errors, errors filtered away | 8, 9 |
 | `cargo fmt --all --check` | 10 |
 | `cargo deny check licenses bans sources` | 13 |
 | [`documents.py`](scripts/audit/documents.py): language, tense, links, the record index, enforcer claims, no `CLAUDE.md` | AGENTS.md writing rules 1, 2, 4, 6 |
 | `cargo doc --no-deps -D warnings` | 10 |
 | `betterleaks` over the tree and the history, the personal rules, [`paths.py`](scripts/audit/paths.py) | 14 |
-| Companion test files declared, and no test switched off | T1, T3 |
+| [`source.py`](scripts/audit/source.py) `--ignores`: a test switched off names what it needs | T3 |
 | `cargo test --workspace --no-fail-fast` | TESTING.md section 4 |
 
 **What is not in it**, each with its reason and its entry in `ROADMAP.md`
 section 4:
 
-- `cargo deny check advisories` — 36 outstanding, and scanning is off by a
-  decision recorded in `deny.toml`. Turning it on is a rule change.
+- `cargo deny check advisories` — off by a decision recorded in `deny.toml`;
+  AWU 1016 turns it on.
 - The fuzzer — there is none. TESTING.md T7 says which crates would want one.
-- `scripts/audit/source.py` — not written: none of its three checks passes yet,
-  and a check that cannot fail is a comment.
 
 **Two traps the script guards against.** A path in `clippy.toml` that resolves
 to nothing is a warning `-D warnings` does not promote, so the ban silently does
