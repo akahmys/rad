@@ -20,6 +20,13 @@ APPLICATIONS = ["rad"]
 # (Rule 3). Empty until the rewrite's first parser lands (ADR-0012).
 UNTRUSTED_INPUT = []
 
+# The one file of the tests that may name the directory tests write in, by
+# `CARGO_TARGET_TMPDIR` or `temp_dir(` (TESTING.md T15). It does not exist yet:
+# where it puts each test's directory is open until the first test that writes
+# a file (ROADMAP.md section 3), since cargo sets no `CARGO_TARGET_TMPDIR` for
+# the unit tests in `src/`.
+TEST_SCRATCH = "src/scratch.rs"
+
 # The limits the gate's tests run under, each test binary with its descendants
 # killed past either by `rss_guard.py` (TESTING.md section 4, ADR-0012):
 # resident memory in MiB and CPU seconds. brodo's values.

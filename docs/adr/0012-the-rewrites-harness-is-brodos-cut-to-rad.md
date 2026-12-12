@@ -313,3 +313,27 @@ were caught and it passed, each binary in the guard's log. An exclusion with a
 reason that matched a mutant passed the check, and one with no reason, and one
 matching nothing, each failed it. `selftest.py` gained the first, and failed
 it when the check was made to pass everything.
+
+## Amendment, 2026-12-13: the fuzzer and the scratch directory
+
+AWU 1021 took brodo's fuzzer check into `workspace.py`, by crate, since
+`rad`'s `UNTRUSTED_INPUT` lists crates: for each, `fuzz/Cargo.toml` exists, is
+its own workspace, declares a target and depends on the crate by its path. The
+list is empty, so the check holds nothing yet, and `fuzz/` is not created until
+its first target, in Phase 79.
+
+It took brodo's T15 as TESTING.md's T15 and its check into `source.py
+--ignores`: no file but `TEST_SCRATCH` names `CARGO_TARGET_TMPDIR` or calls
+`temp_dir(`. brodo's helper puts each test's directory under
+`CARGO_TARGET_TMPDIR`, which cargo does not set for unit tests: in a binary's
+unit test it was `None` at compile time and at run time (2026-12-13). **The
+human chose to take the check alone**; `TEST_SCRATCH` names `src/scratch.rs`,
+which does not exist, and where it puts a test's directory is ROADMAP.md §3's
+question 6, answered before the first test that writes a file.
+
+Shown to fire: with `rad` listed, `workspace.py` failed on `fuzz/Cargo.toml`
+missing, on it with no `[workspace]`, with no dependency on `rad` and with no
+target, and passed it whole; `source.py --ignores` failed on `temp_dir()` in
+`main.rs` and passed it in `src/scratch.rs`. `selftest.py` gained the first and
+the `main.rs` case, 28 in all, and failed each when its check was made to
+return nothing.

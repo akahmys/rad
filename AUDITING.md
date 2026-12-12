@@ -31,7 +31,7 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 | Step | Rules |
 | :--- | :--- |
 | Toolchain: `rust-version`, `rust-toolchain.toml` and the running `rustc` agree | — |
-| [`workspace.py`](scripts/audit/workspace.py): members, lint inheritance, layer order, toolchain, `rustflags`, one version, the release record | 11, 19, 23, L1, V1, V3 |
+| [`workspace.py`](scripts/audit/workspace.py): members, lint inheritance, layer order, toolchain, `rustflags`, one version, the release record, a fuzz target for each crate reading untrusted input | 11, 19, 23, L1, V1, V3, T7 |
 | `cargo clippy --workspace --all-targets -- -D warnings`, with `[workspace.lints]` and `clippy.toml` | 1, 4, 6, 7, 9, 10, 16, 17, 18, 19 |
 | Rule 2's clippy lints over the libraries and binaries, without their tests, through [`lint_filter.py`](scripts/audit/lint_filter.py) | 2 |
 | [`source.py`](scripts/audit/source.py): file length, asserts, recursion, which lints an exception names, where tests live | 1, 2, 15, 19, T1 |
@@ -41,7 +41,7 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 | [`documents.py`](scripts/audit/documents.py): language, tense, links, the record index, enforcer claims, no `CLAUDE.md` | AGENTS.md writing rules 1, 2, 4, 6 |
 | `cargo doc --no-deps -D warnings` | 10 |
 | `betterleaks` over the tree and the history, the personal rules, [`paths.py`](scripts/audit/paths.py) | 14 |
-| [`source.py`](scripts/audit/source.py) `--ignores`: a test switched off names what it needs | T3 |
+| [`source.py`](scripts/audit/source.py) `--ignores`: a test switched off names what it needs; only `TEST_SCRATCH` names the directory tests write in | T3, T15 |
 | [`mutants.py`](scripts/audit/mutants.py): `.cargo/mutants.toml` holds exclusions only, each with its reason and matching a mutant | T11 |
 | [`selftest.py`](scripts/audit/selftest.py): each script above and each hook's check, on a copy of the tree as it is and with the defect it exists to find | TESTING.md T4 |
 | [`tests.py`](scripts/audit/tests.py): every test the gate runs is in its member's `test-list.txt`, and every listed test exists; a failure ends the gate before the tests run | TESTING.md T2 |
@@ -50,7 +50,8 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 **What is not in it**, each with its reason and its entry in `ROADMAP.md`
 section 4:
 
-- The fuzzer — there is none. TESTING.md T7 says which crates would want one.
+- The fuzzer — there is no target yet. `workspace.py` holds that each crate in
+  `UNTRUSTED_INPUT` has one (TESTING.md T7).
 
 **Two traps the script guards against.** A path in `clippy.toml` that resolves
 to nothing is a warning `-D warnings` does not promote, so the ban silently does

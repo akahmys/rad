@@ -23,6 +23,8 @@ holds the tests of the module that declares it (T1).
    or of a closure giving its argument's `.ok()`, however its lines break.
 8. T3, with `--ignores`: in every target, an attribute naming `ignore`, directly or under
    `cfg_attr`, however its lines break, is `ignore = "needs …"`.
+9. T15, with `--ignores`: no file of any target names `CARGO_TARGET_TMPDIR` or calls
+   `temp_dir(` but `TEST_SCRATCH`, which gives each test its own directory.
 
 The call graph is built from names, so it is approximate. A call counts when it is a
 bare `name(`, `self.name(` or `Self::name(`; neither `other.name(` nor `Type::name(` is
@@ -37,7 +39,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from project import APPLICATIONS, MEMBER_DIRS
+from project import APPLICATIONS, MEMBER_DIRS, TEST_SCRATCH
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 
@@ -420,6 +422,19 @@ def ignores(files: list[Path]) -> list[str]:
     return out
 
 
+def scratches(files: list[Path]) -> list[str]:
+    """T15: only `TEST_SCRATCH` names the directory tests write in. After brodo's."""
+    out = []
+    for path in files:
+        if path == ROOT / TEST_SCRATCH:
+            continue
+        for n, line in enumerate(path.read_text().splitlines(), 1):
+            if "CARGO_TARGET_TMPDIR" in line or "temp_dir(" in line:
+                out.append(f"  {path.relative_to(ROOT)}:{n}: a test writes outside its own "
+                           f"directory; only {TEST_SCRATCH} may name it (T15)")
+    return out
+
+
 def main() -> int:
     files = committable()
     mode = sys.argv[1:]
@@ -430,6 +445,7 @@ def main() -> int:
             found += errors(application, sources(crate, files))
         elif mode == ["--ignores"]:
             found += ignores(every_target(crate, files))
+            found += scratches(every_target(crate, files))
         elif not mode:
             found += file_lengths(every_target(crate, files))
             found += asserts(sources(crate, files))

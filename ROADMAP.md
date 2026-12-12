@@ -82,7 +82,12 @@ not a log; history is in git.
   core, the human's choice; the gate checks `.cargo/mutants.toml` (ADR-0012's
   eleventh amendment). 26 selftest cases. `mutants.py --run` fails on the
   empty crate, a list of no mutant, until Phase 79 writes code.
-- **Next**: AWU 1021, `fuzz/` and its check (T7), and T15's scratch directory.
+- **Done**: AWU 1021 — `workspace.py` holds a fuzz target for each crate in
+  `UNTRUSTED_INPUT` (T7), and `source.py --ignores` lets only `TEST_SCRATCH`
+  name the directory tests write in (T15), the check alone, the human's choice
+  (ADR-0012's twelfth amendment). 28 selftest cases. Where the helper puts a
+  test's directory is §3's question 6.
+- **Next**: AWU 1017, `TESTING.md`'s V rows and `CHANGELOG.md`.
 - **Unresolved problems**: how a release is distributed, open in ADR-0008's
   2026-12-12 amendment and needed before 0.11.0. The known flake in §4
   concerns code Phase 79 deletes.
@@ -149,10 +154,12 @@ delete the old code first, so that no rule needs an exemption for it.
 - [x] AWU 1020: `mutants.py` (T11). **DoD**: a planted function no test checks
       leaves a missed mutant, which fails the run. **Result**: four mutants
       missed and the run failed; with a checking test, all caught and it passed
-- [ ] AWU 1021: `fuzz/` outside the workspace and its check (T7), and the
+- [x] AWU 1021: `fuzz/` outside the workspace and its check (T7), and the
       scratch-directory rule (T15). **DoD**: a crate listed in
       `UNTRUSTED_INPUT` without a target, and a test naming
-      `CARGO_TARGET_TMPDIR` outside the scratch helper, each fail the gate
+      `CARGO_TARGET_TMPDIR` outside the scratch helper, each fail the gate.
+      **Result**: each failed its step, and the selftest holds both; the
+      helper itself waits on §3's question 6
 - [ ] AWU 1017: `TESTING.md`'s V rows restated to ADR-0008's amendments and
       `CHANGELOG.md` in place of §5, with `workspace.py`'s checks. **DoD**:
       `CHANGELOG.md` and `Cargo.toml` disagreeing fails the gate
@@ -330,7 +337,8 @@ implementation (PLANNING.md §2).
 | 1 | How does a module ask the host a question? `GetDag`, `GetActiveLlmProfile` and `GenerateLlmStream` stayed in the extension because a module has no way to ask (`modules/agent-loop/src/messages.rs`) | **Superseded by [ADR-0011](docs/adr/0011-rad-is-rewritten-as-one-binary.md)**, which deletes what it asks about. Before: §3.6.1's async wasmtime, which no stage lands. `ARCHITECTURE-NEXT.md` §8 records it with the main loop (ADR-0009) |
 | 2 | Has `SharedState::dag`'s stated expiry arrived? Its doc comment says the field goes when `dag` becomes a module, which AWU 990 did (`src/kernel/shared.rs`) | **Superseded by [ADR-0011](docs/adr/0011-rad-is-rewritten-as-one-binary.md)**, which deletes what it asks about. Before: **Measured.** The callers were read: `handle_kernel`'s `kernel.dag` arm returns `self.call(from, "dag", "dag.get", "{}")` whenever `dag.get` has a provider, and since AWU 990 made the module required that is every production boot. The `self.dag` branch beneath it is reached only by `tests/agent_loop_tests.rs:252,280`, which set the field themselves, and the one write in production (`src/orchestrator.rs:104`) is never followed by another, so what that branch would return is the graph as it stood at boot. The expiry has arrived; the record is what the AWU in §2 waits on |
 | 3 | Do ADRs replace a place for rationale or add a fifth one? | ADR-0001, and the row PLANNING.md §6 gains |
-| 4 | `rad` reads untrusted input — LLM responses, MCP JSON-RPC, skill frontmatter. Does it get fuzz targets, and for which crates? | **[ADR-0012](docs/adr/0012-the-rewrites-harness-is-brodos-cut-to-rad.md).** A fuzz target for each of the provider's stream, the history file, skill frontmatter and the configuration; `fuzz/` in Phase 78, the targets in Phase 79 |
+| 4 | `rad` reads untrusted input — LLM responses, MCP JSON-RPC, skill frontmatter. Does it get fuzz targets, and for which crates? | **[ADR-0012](docs/adr/0012-the-rewrites-harness-is-brodos-cut-to-rad.md).** A fuzz target for each of the provider's stream, the history file, skill frontmatter and the configuration; the check in Phase 78 (AWU 1021), `fuzz/` with its first target in Phase 79 |
+| 6 | Where does the test scratch helper (`TEST_SCRATCH`, TESTING.md T15) put each test's directory? brodo's is under `CARGO_TARGET_TMPDIR`, which cargo does not set for the unit tests in `src/`: measured 2026-12-13, `None` at compile time and at run time in a binary's unit test | A measurement of the candidates and a record, before the first test that writes a file (Phase 79) |
 | 5 | Which stage moves the main loop? §3.6.7 says the kernel's scheduler loop "is `main`" and §3.6.4 draws a flow where `ui-repl` suspends in `term-read-line` while other modules run. Neither exists: `process_event_loop` is the host's, `async_support` is off, and `llm.next` can block ~15 s, so it cannot be pumped from the event-loop thread (AWU 979). No row in §9.3 lands any of it, yet stage 9 is accepted on "the Core that remains is the kernel", and §8 does not record the gap | **Superseded by [ADR-0011](docs/adr/0011-rad-is-rewritten-as-one-binary.md)**, which deletes what it asks about. Before: **[ADR-0009](docs/adr/0009-stage-9-is-accepted-on-what-the-host-keeps.md).** Stage 9's criterion is restated to what the host keeps; the loop moving has no stage, and `ARCHITECTURE-NEXT.md` §8 records the gap |
 
 No spike has been run. A spike is a throwaway prototype, run only when the human

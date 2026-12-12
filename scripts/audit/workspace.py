@@ -20,6 +20,9 @@
 7. The last row of ROADMAP.md section 5 states the workspace version (V3), so
    a version cannot be set without being recorded, nor recorded without being
    set. Only the last row: the earlier ones are history and are not re-read.
+8. Every crate in `UNTRUSTED_INPUT` is fuzzed (TESTING.md T7): `fuzz/Cargo.toml`
+   exists, is its own workspace, so that cargo-fuzz never joins this one,
+   declares a target, and depends on the crate by its path. After brodo's.
 
 Not checked, because the tree does not pass it yet; it is in ROADMAP.md
 section 4 with its count: every dependency declared once in
@@ -27,13 +30,14 @@ section 4 with its count: every dependency declared once in
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from project import ALLOWED_RUSTFLAGS, DETACHED, LAYERS, MEMBER_DIRS
+from project import ALLOWED_RUSTFLAGS, DETACHED, LAYERS, MEMBER_DIRS, UNTRUSTED_INPUT
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 LINTS = re.compile(r"^\[lints\]\s*\nworkspace\s*=\s*true\s*$", re.MULTILINE)
@@ -178,6 +182,32 @@ def workspace_version() -> list[str]:
     return []
 
 
+def fuzzer(packages: list[dict]) -> list[str]:
+    if not UNTRUSTED_INPUT:
+        return []
+    manifest = ROOT / "fuzz" / "Cargo.toml"
+    if not manifest.is_file():
+        return [f"  fuzz/Cargo.toml is missing, and UNTRUSTED_INPUT lists {', '.join(UNTRUSTED_INPUT)} (T7)"]
+    text = manifest.read_text()
+    out = []
+    if not re.search(r"^\[workspace\]", text, re.MULTILINE):
+        out.append("  fuzz/Cargo.toml has no [workspace] table of its own (T7)")
+    if not re.search(r"^\[\[bin\]\]", text, re.MULTILINE):
+        out.append("  fuzz/Cargo.toml declares no target (T7)")
+    places = {p["name"]: Path(p["manifest_path"]).parent for p in packages}
+    for crate in UNTRUSTED_INPUT:
+        if crate not in places:
+            out.append(f"  UNTRUSTED_INPUT lists {crate}, which is no member (T7)")
+            continue
+        name = re.escape(crate)
+        path = re.escape(os.path.relpath(places[crate], ROOT / "fuzz")) + "/?"
+        inline = rf'^{name}\s*=\s*\{{[^}}\n]*path\s*=\s*"{path}"'
+        table = rf'^\[dependencies\.{name}\]\s*\n(?:[^\[\n].*\n)*?path\s*=\s*"{path}"'
+        if not re.search(f"{inline}|{table}", text, re.MULTILINE):
+            out.append(f"  {crate} reads untrusted input and fuzz/Cargo.toml does not depend on it (T7)")
+    return out
+
+
 def main() -> int:
     failures = toolchain() + cargo_config() + workspace_version()
     if any("(V1)" in f for f in failures):
@@ -185,8 +215,10 @@ def main() -> int:
         # version that is not there, so report that before asking it.
         print("\n".join(failures))
         return 1
-    for pkg in metadata()["packages"]:
+    packages = metadata()["packages"]
+    for pkg in packages:
         failures += check_package(pkg)
+    failures += fuzzer(packages)
     if failures:
         print("\n".join(failures))
         return 1

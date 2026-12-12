@@ -37,7 +37,7 @@ if [[ "$pin" != "$stated"* ]]; then fail "rust-version $stated, pin $pin"
 elif [ "$running" != "$pin" ]; then fail "rustc $running runs, $pin is pinned"
 else echo "  PASS ($pin)"; fi
 
-echo "[Rules 11, 19, 23, L1, V1, V3] Members, lint inheritance, layer order, toolchain, rustflags, one version, release record..."
+echo "[Rules 11, 19, 23, L1, V1, V3, T7] Members, lint inheritance, layer order, toolchain, rustflags, one version, release record, fuzzer..."
 python3 scripts/audit/workspace.py || ERROR=1
 
 echo "[Rules 1, 4, 6, 7, 9, 10, 16, 17, 18, 19] cargo clippy --workspace --all-targets -D warnings..."
@@ -142,7 +142,7 @@ fi
 [ $ERROR -eq 0 ] && echo "  PASS"
 [ $BEFORE -eq 0 ] || ERROR=1
 
-echo "[T3] No test switched off without naming what it needs..."
+echo "[T3, T15] No test switched off without naming what it needs, nor writing outside its own directory..."
 python3 scripts/audit/source.py --ignores || ERROR=1
 
 echo "[T11] The mutation run's exclusions: each with its reason, each matching a mutant..."
