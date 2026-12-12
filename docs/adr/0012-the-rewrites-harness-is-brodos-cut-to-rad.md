@@ -199,3 +199,26 @@ it through with one; `selftest.py` gained that refusal as its 18th case, and
 failed it when the hook's new check was made to do nothing. The case for an
 undeclared `tests.rs` moved to `src/selftest/tests.rs`, since a declared
 `src/tests.rs` made it pass.
+
+## Amendment, 2026-12-13: the guard
+
+AWU 1013 replaced `claude_guard.py` with brodo's `git_guard.py`, which splits
+a command into words as the shell does and blocks, besides what the old guard
+blocked, git's configuration changed for one call or for good and a commit or
+a ref made by plumbing. `.claude/settings.json` runs it before every tool call,
+not only Bash, so that another tool naming a shell command is read too.
+
+**The human chose on 2026-12-13 what an agent may push**: brodo's rule,
+`git push origin` of `main` and version tags `vX.Y.Z`, with no option. Every
+other push, the old guard's only answer, is still blocked. Whether a push is
+asked for at all stays the human's, and nothing checks it. Until AWU 1014's
+`pre-push` hook, a push allowed here is not scanned as it is made; the gate's
+scan of the whole history is what holds it.
+
+Left out of brodo's: its Antigravity mode, since `rad` has no other agent's
+configuration.
+
+`selftest.py`'s two cases of the old guard became six, a call to pass and one
+to block for each thing the guard refuses, the push in two: a branch other
+than `main`, and an option. With the guard made to block nothing, all six
+failed.

@@ -114,6 +114,7 @@ def clippy_finding(lint: str) -> str:
 
 
 SOURCE = [PY, "scripts/audit/source.py"]
+GUARD = [PY, "scripts/hooks/git_guard.py"]
 NOT_AN_APPLICATION = replace("scripts/audit/project.py", 'APPLICATIONS = ["rad"]', "APPLICATIONS = []")
 
 # (name, command, its standard input as it is, its standard input with the defect, the
@@ -166,12 +167,24 @@ CASES: list[Case] = [
     ("commit_msg_check.py: a message not in English",
      [PY, "scripts/hooks/commit_msg_check.py", MESSAGE], None, None,
      message("規則を変える\n"), 1),
-    ("claude_guard.py: a push",
-     [PY, "scripts/hooks/claude_guard.py"], hook_call("git status"),
-     hook_call("git push origin main"), lambda: None, 2),
-    ("claude_guard.py: a commit past the hooks",
-     [PY, "scripts/hooks/claude_guard.py"], hook_call('git commit -m "selftest"'),
+    ("git_guard.py: a push of a branch other than main",
+     GUARD, hook_call("git push origin main"), hook_call("git push origin selftest"),
+     lambda: None, 2),
+    ("git_guard.py: a push with an option",
+     GUARD, hook_call("git push origin v0.11.0"), hook_call("git push --force origin main"),
+     lambda: None, 2),
+    ("git_guard.py: a commit past the hooks",
+     GUARD, hook_call('git commit -m "selftest --no-verify"'),
      hook_call('git commit --no-verify -m "selftest"'), lambda: None, 2),
+    ("git_guard.py: core.hooksPath changed",
+     GUARD, hook_call("git config core.hooksPath scripts/hooks"),
+     hook_call("git -c core.hooksPath=/dev/null commit -m selftest"), lambda: None, 2),
+    ("git_guard.py: git's configuration changed",
+     GUARD, hook_call("git config user.name"), hook_call("git config alias.p push"),
+     lambda: None, 2),
+    ("git_guard.py: a commit made by plumbing",
+     GUARD, hook_call("git cat-file -p HEAD"), hook_call("git commit-tree HEAD^{tree}"),
+     lambda: None, 2),
 ]
 
 

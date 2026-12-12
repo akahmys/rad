@@ -89,10 +89,12 @@ git config core.hooksPath scripts/hooks
 
 **Getting round them.** The gate fails while `core.hooksPath` is not
 `scripts/hooks`. In Claude Code, [`.claude/settings.json`](.claude/settings.json)
-runs [`claude_guard.py`](scripts/hooks/claude_guard.py) before every shell
-command, which blocks skipping the hooks, a change to `core.hooksPath`, and
-pushing. A command written another way can pass the guard, and any tool that is
-not Bash bypasses it entirely; the history scan is the backstop (ADR-0005).
+runs [`git_guard.py`](scripts/hooks/git_guard.py) before every tool call that
+names a shell command, which blocks skipping the hooks, a change to
+`core.hooksPath` or to git's configuration, a commit or a ref made by plumbing,
+and every push but `main` and version tags to `origin` with no option. A command
+written another way can pass the guard; the history scan is the backstop
+(ADR-0005, ADR-0012).
 
 **Everything fails closed, with one stated exception.** A missing `betterleaks`
 stops the gate. A missing personal rules file stops it too — unless `CI` is set,

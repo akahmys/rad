@@ -58,8 +58,11 @@ not a log; history is in git.
 - **Done**: AWU 1012 — `tests.py` and `test-list.txt` (T2), the gate ending
   before the tests when they differ, and the `commit-msg` hook asking a record
   of a line removed; 18 selftest cases (ADR-0012's fifth amendment).
-- **Next**: AWU 1013, `git_guard.py` in place of `claude_guard.py`, which
-  needs the human's choice of what may be pushed.
+- **Done**: AWU 1013 — `git_guard.py` in place of `claude_guard.py`, on every
+  tool call; an agent may push `main` and `vX.Y.Z` tags to `origin` with no
+  option, the human's choice (ADR-0012's sixth amendment). 22 selftest cases.
+- **Next**: AWU 1014, `pre-push` and `leak_input.py`. Until it lands, a push
+  is scanned only by the gate's history scan.
 - **Unresolved problems**: how a release is distributed, open in ADR-0008's
   2026-12-12 amendment and needed before 0.11.0. The known flake in §4
   concerns code Phase 79 deletes.
@@ -101,9 +104,10 @@ delete the old code first, so that no rule needs an exemption for it.
       fails the gate, and the `commit-msg` hook asks a record of it.
       **Result**: a planted test deleted failed the gate at its T2 step with no
       test run; the hook refused the line removed without a record
-- [ ] AWU 1013: `git_guard.py` in place of `claude_guard.py`, with the human's
+- [x] AWU 1013: `git_guard.py` in place of `claude_guard.py`, with the human's
       choice of what may be pushed. **DoD**: `selftest.py` gives it a call to
-      pass and one to block, for each thing it refuses
+      pass and one to block, for each thing it refuses. **Result**: six cases,
+      the push in two; with the guard blocking nothing, all six failed
 - [ ] AWU 1014: `pre-push` and `leak_input.py` — everything a push sends
       scanned with both rule sets, a non-`noreply` email refused, a recorded
       gate pass required. **DoD**: a planted secret, a planted personal match
