@@ -41,6 +41,7 @@ Phase 79 builds it, the design those records state is not the code, and
 | [AUDITING.md](AUDITING.md) | What is checked mechanically, and by what? | The rules being checked |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | What is the design **now**? | History, rules |
 | [ROADMAP.md](ROADMAP.md) | Where is the work, what is next, what is open? | Rules, design |
+| [CHANGELOG.md](CHANGELOG.md) | What did each version change, and what did it break? | Rules, plans |
 | [README.md](README.md) | What is the project, and how is it built? | Rules, design |
 | [docs/adr/](docs/adr/README.md) | Why is a rule or the design the way it is? | The present design |
 | [docs/plans-archive.md](docs/plans-archive.md) | What did the completed phases do? | Anything still open |

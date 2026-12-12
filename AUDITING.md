@@ -31,7 +31,7 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 | Step | Rules |
 | :--- | :--- |
 | Toolchain: `rust-version`, `rust-toolchain.toml` and the running `rustc` agree | — |
-| [`workspace.py`](scripts/audit/workspace.py): members, lint inheritance, layer order, toolchain, `rustflags`, one version, the release record, a fuzz target for each crate reading untrusted input | 11, 19, 23, L1, V1, V3, T7 |
+| [`workspace.py`](scripts/audit/workspace.py): members, lint inheritance, layer order, toolchain, `rustflags`, one version, `CHANGELOG.md`'s newest version, `rust-version` within a MINOR, a fuzz target for each crate reading untrusted input | 11, 19, 23, L1, V1, V3, V7, T7 |
 | `cargo clippy --workspace --all-targets -- -D warnings`, with `[workspace.lints]` and `clippy.toml` | 1, 4, 6, 7, 9, 10, 16, 17, 18, 19 |
 | Rule 2's clippy lints over the libraries and binaries, without their tests, through [`lint_filter.py`](scripts/audit/lint_filter.py) | 2 |
 | [`source.py`](scripts/audit/source.py): file length, asserts, recursion, which lints an exception names, where tests live | 1, 2, 15, 19, T1 |

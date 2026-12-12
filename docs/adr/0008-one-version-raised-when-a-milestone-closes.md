@@ -162,3 +162,20 @@ provider's own format, which `rad` cannot promise. What a version promises
 about the history, and what the format version above versions, is instead the
 session directory's layout and the journal's schema. The transcript promises
 nothing beyond being what is sent next.
+
+## Amendment, 2026-12-13: the rows restated
+
+AWU 1017 restated `TESTING.md`'s V rows to the amendments above and added V6
+(the session format's version), V7 (`rust-version` within a MINOR) and V8 (the
+last release's tests from 1.0). `CHANGELOG.md` replaced `ROADMAP.md` §5, with a
+section for each of 0.8.0, 0.9.0 and 0.10.0 from its rows, and under
+`## Unreleased`, `### Breaking`, the deletion AWU 1008 made, which broke every
+promise 0.10.0 kept. `PLANNING.md` §5 lost the row of the section that went.
+
+`workspace.py` holds V3 by `CHANGELOG.md`'s newest `## <version> (<date>)`
+instead of the table's last row, and V7 as brodo's does: a version whose PATCH
+is above 0 states the `rust-version` of the tag `vMAJOR.MINOR.0`.
+
+Shown to fire: `CHANGELOG.md` ahead of `Cargo.toml`, and `Cargo.toml` ahead of
+it, each failed `workspace.py` naming both versions; 0.10.1 with 0.10.0's
+`rust-version` passed, and with it lowered failed V7 against tag `v0.10.0`.

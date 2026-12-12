@@ -70,7 +70,7 @@ are a measurement report and the record built on it.
 
 ## 5. `ROADMAP.md` structure
 
-Five sections, in this order. §1 is overwritten at the end of every unit of
+Four sections, in this order. §1 is overwritten at the end of every unit of
 work; the rest change when the work does.
 
 | Section | Holds |
@@ -79,7 +79,6 @@ work; the rest change when the work does.
 | 2. Milestones | The open phases, each with its checklist and what it is accepted on. |
 | 3. Open questions and spikes | Each question, and what would answer it. |
 | 4. Administrative items still open | Carried-forward items, deferred decisions, unresolved flakes, queued passes. |
-| 5. Releases | Each version with its date and what set it. |
 
 A completed phase's checklist and its AWU index move to
 `docs/plans-archive.md`.

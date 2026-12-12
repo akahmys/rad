@@ -87,7 +87,12 @@ not a log; history is in git.
   name the directory tests write in (T15), the check alone, the human's choice
   (ADR-0012's twelfth amendment). 28 selftest cases. Where the helper puts a
   test's directory is §3's question 6.
-- **Next**: AWU 1017, `TESTING.md`'s V rows and `CHANGELOG.md`.
+- **Done**: AWU 1017 — `TESTING.md`'s V rows restated to ADR-0008's
+  amendments, V6 to V8 added, and `CHANGELOG.md` in place of this file's §5,
+  with `workspace.py` holding its newest version to `Cargo.toml` (V3) and
+  `rust-version` within a MINOR (V7) (ADR-0008's fourth amendment).
+- **Next**: AWU 1018, `SECURITY.md`, and `AGENTS.md`, `AUDITING.md` and
+  `PLANNING.md` restated to ADR-0011 to 0013.
 - **Unresolved problems**: how a release is distributed, open in ADR-0008's
   2026-12-12 amendment and needed before 0.11.0. The known flake in §4
   concerns code Phase 79 deletes.
@@ -160,9 +165,11 @@ delete the old code first, so that no rule needs an exemption for it.
       `CARGO_TARGET_TMPDIR` outside the scratch helper, each fail the gate.
       **Result**: each failed its step, and the selftest holds both; the
       helper itself waits on §3's question 6
-- [ ] AWU 1017: `TESTING.md`'s V rows restated to ADR-0008's amendments and
+- [x] AWU 1017: `TESTING.md`'s V rows restated to ADR-0008's amendments and
       `CHANGELOG.md` in place of §5, with `workspace.py`'s checks. **DoD**:
-      `CHANGELOG.md` and `Cargo.toml` disagreeing fails the gate
+      `CHANGELOG.md` and `Cargo.toml` disagreeing fails the gate. **Result**:
+      each ahead of the other failed `workspace.py`, as did a PATCH raising
+      `rust-version`
 - [ ] AWU 1018: `SECURITY.md`, and `AGENTS.md`, `AUDITING.md` and
       `PLANNING.md` restated to ADR-0011 to 0013. **DoD**: `documents.py`
       passes and AUDITING.md's step table matches the gate's step lines
@@ -588,14 +595,3 @@ Two measurements the pass should not re-derive:
   `mcp-tool-provider`, `security-guard`, `skill-tool-provider`) or verification
   results true only at the time. `ARCHITECTURE.md` describes what *is*;
   separating the two needs those lines read and judged one entry at a time.
-
-## 5. Releases
-
-What the manifests and the tags actually say. The phase labels in
-`docs/plans-archive.md` are not releases — see §4.
-
-| Version | Date | Set by | Milestones closed |
-|---|---|---|---|
-| 0.8.0 | 2026-07-07 | `aa56b99` | — |
-| 0.9.0 | 2026-10-20 | the commit tagged `v0.9.0` | Phase 74 — Harness Rebuild |
-| 0.10.0 | 2026-10-20 | the commit tagged `v0.10.0` | Phase 76 — Snapshot scope |

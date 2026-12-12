@@ -17,9 +17,10 @@
    `[workspace.package] version`, every member takes `version.workspace = true`
    and states no version of its own, and a `DETACHED` member does the opposite —
    it is copied out of the workspace, where inheriting would not build.
-7. The last row of ROADMAP.md section 5 states the workspace version (V3), so
-   a version cannot be set without being recorded, nor recorded without being
-   set. Only the last row: the earlier ones are history and are not re-read.
+7. The newest version in CHANGELOG.md is the workspace version (V3), so a
+   version cannot be set without being recorded, nor recorded without being
+   set; and a version whose PATCH is above 0 states the `rust-version` of the
+   tag `vMAJOR.MINOR.0` (V7). After brodo's.
 8. Every crate in `UNTRUSTED_INPUT` is fuzzed (TESTING.md T7): `fuzz/Cargo.toml`
    exists, is its own workspace, so that cargo-fuzz never joins this one,
    declares a target, and depends on the crate by its path. After brodo's.
@@ -47,7 +48,8 @@ WORKSPACE_VERSION = re.compile(
     r'^\[workspace\.package\]\s*\n(?:[^\[\n][^\n]*\n|\n)*?version\s*=\s*"[0-9]+\.[0-9]+\.[0-9]+"',
     re.MULTILINE,
 )
-RELEASE_ROW = re.compile(r'^\| ([0-9]+\.[0-9]+\.[0-9]+) \|', re.MULTILINE)
+RELEASE = re.compile(r"^## (\d+\.\d+\.\d+) \(", re.MULTILINE)
+VERSION_FORM = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 OWN_VERSION = re.compile(r'^version\s*=\s*"', re.MULTILINE)
 PACKAGE_TABLE = re.compile(r'^\[package\]\s*\n(?:[^\[\n][^\n]*\n|\n)*', re.MULTILINE)
 INHERITED_VERSION = re.compile(r'^version\.workspace\s*=\s*true\s*$', re.MULTILINE)
@@ -170,15 +172,28 @@ def workspace_version() -> list[str]:
         return ["  Cargo.toml: no `[workspace.package] version` for members to inherit (V1)"]
     version = re.search(r'"([0-9.]+)"', found.group(0)).group(1)
 
-    roadmap = (ROOT / "ROADMAP.md").read_text()
-    start = roadmap.find("\n## 5. Releases")
-    if start < 0:
-        return ["  ROADMAP.md: no section 5 to record releases in (V3)"]
-    rows = RELEASE_ROW.findall(roadmap[start:])
-    if not rows:
-        return ["  ROADMAP.md section 5: no release rows (V3)"]
-    if rows[-1] != version:
-        return [f"  ROADMAP.md section 5 ends at {rows[-1]}, Cargo.toml states {version} (V3)"]
+    changelog = ROOT / "CHANGELOG.md"
+    releases = RELEASE.findall(changelog.read_text()) if changelog.is_file() else []
+    if not releases:
+        return ["  CHANGELOG.md: no section `## <version> (<date>)` to record releases in (V3)"]
+    if releases[0] != version:
+        return [f"  CHANGELOG.md's newest version is {releases[0]}, Cargo.toml states {version} (V3)"]
+
+    form = VERSION_FORM.match(version)
+    if not form:
+        return [f"  Cargo.toml version {version} is not MAJOR.MINOR.PATCH (V1)"]
+    major, minor, patch = form.groups()
+    if patch == "0":
+        return []
+    tag = f"v{major}.{minor}.0"
+    shown = subprocess.run(["git", "show", f"refs/tags/{tag}:Cargo.toml"], cwd=ROOT,
+                           capture_output=True, text=True)
+    if shown.returncode != 0:
+        return [f"  version {version} is a PATCH, and tag {tag} is not here to compare its rust-version with (V7)"]
+    now, then = RUST_VERSION.search(text), RUST_VERSION.search(shown.stdout)
+    now, then = (now.group(1) if now else "none"), (then.group(1) if then else "none")
+    if now != then:
+        return [f"  version {version} is a PATCH, and its rust-version {now} is not {tag}'s {then} (V7)"]
     return []
 
 
