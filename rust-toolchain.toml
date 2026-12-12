@@ -2,11 +2,6 @@
 # `cargo clippy -D warnings` are version-sensitive, so the gate gives the same
 # answer only on a pinned compiler. `rust-version` in Cargo.toml states the same
 # version.
-#
-# `wasm32-wasip2` is listed because every module and extension is built for it;
-# without it a fresh clone passes the native checks and fails the component
-# build.
 [toolchain]
 channel = "1.97.1"
 components = ["rustfmt", "clippy"]
-targets = ["wasm32-wasip2"]

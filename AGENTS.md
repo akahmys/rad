@@ -25,9 +25,10 @@ document that disagrees with a measurement is corrected.
 The phase documents state rules; `ARCHITECTURE.md` states the design. They do
 not overlap. If a rule and the design seem to conflict, stop and ask the human.
 
-**`ARCHITECTURE-NEXT.md` is not current.** It describes where the design is
-going, and nothing in it exists yet. Treating it as a description of the code is
-the one mistake this repository makes most often.
+**The code is being rewritten** ([ADR-0011](docs/adr/0011-rad-is-rewritten-as-one-binary.md),
+[ADR-0013](docs/adr/0013-where-freehand-has-decided-rad-follows.md)). Until
+Phase 79 builds it, the design those records state is not the code, and
+`ARCHITECTURE.md` describes only what exists.
 
 ## Which document answers what
 
@@ -39,9 +40,6 @@ the one mistake this repository makes most often.
 | [TESTING.md](TESTING.md) | What must pass before a change lands, and how is a version numbered? | Test results |
 | [AUDITING.md](AUDITING.md) | What is checked mechanically, and by what? | The rules being checked |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | What is the design **now**? | History, rules |
-| [ARCHITECTURE-NEXT.md](ARCHITECTURE-NEXT.md) | Where is the design going? | Anything true of the code today |
-| [CONFIG.md](CONFIG.md) | What is the configuration schema, its precedence and its layout on disk? | Rules |
-| [EXTENSIONS.md](EXTENSIONS.md) | How is a module or an extension authored? | The host's design |
 | [ROADMAP.md](ROADMAP.md) | Where is the work, what is next, what is open? | Rules, design |
 | [README.md](README.md) | What is the project, and how is it built? | Rules, design |
 | [docs/adr/](docs/adr/README.md) | Why is a rule or the design the way it is? | The present design |

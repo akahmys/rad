@@ -8,13 +8,7 @@
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 
-# A neutral environment, but not an empty RUSTFLAGS. The template exports
-# RUSTFLAGS="" so no user configuration can switch a lint off; here that would
-# also override `.cargo/config.toml`'s `target.wasm32-wasip2.rustflags`, which
-# the component build needs, and the wasm step would fail for a reason that is
-# not a rule violation. Unsetting keeps a user's environment out while leaving
-# the repository's own configuration in force, and `workspace.py` is what holds
-# that configuration to one allowed entry.
+# A neutral environment: no user configuration can switch a lint off.
 unset RUSTFLAGS CARGO_ENCODED_RUSTFLAGS CLIPPY_CONF_DIR RUSTDOCFLAGS
 
 ERROR=0
@@ -26,9 +20,6 @@ done
 
 # The project's own settings (scripts/audit/project.py).
 setting() { python3 scripts/audit/project.py "$1"; }
-WASM_TARGET=wasm32-wasip2
-WASM_PKGS=$(cargo metadata --no-deps --format-version 1 | python3 -c \
-    'import sys,json;print(" ".join("-p "+p["name"] for p in json.load(sys.stdin)["packages"] if "/ext/" in p["manifest_path"] or "/modules/" in p["manifest_path"]))')
 
 echo "=== audit ==="
 
@@ -43,36 +34,16 @@ else echo "  PASS ($pin)"; fi
 echo "[Rules 11, 19, 23, L1, V1, V3] Members, lint inheritance, layer order, toolchain, rustflags, one version, release record..."
 python3 scripts/audit/workspace.py || ERROR=1
 
-echo "[Rules 7, 10, 17, 18] cargo clippy --workspace --all-targets -D warnings..."
+echo "[Rules 1, 4, 6, 7, 9, 10, 16, 17, 18, 19] cargo clippy --workspace --all-targets -D warnings..."
 clippy_out=$(cargo clippy --workspace --all-targets --quiet -- -D warnings 2>&1)
 clippy_status=$?
 # A clippy.toml path that resolves to nothing is a warning `-D warnings` does
-# not promote, so the ban silently does nothing. There is no clippy.toml yet;
-# this guard is here for when Rule 6 adds one.
+# not promote, so the ban silently does nothing.
 if grep -q "does not refer to a" <<<"$clippy_out"; then
     grep -A2 "does not refer to a" <<<"$clippy_out"; fail "clippy.toml names a path that does not exist"
 elif [ $clippy_status -ne 0 ]; then
     grep -E "^(error|warning)" <<<"$clippy_out" | sort -u | head -20; fail "clippy"
 else echo "  PASS"; fi
-
-echo "[Rule 22] cargo build and clippy --target $WASM_TARGET over modules/ and ext/..."
-# The build is not only Rule 22's. 33 integration tests load
-# `target/$WASM_TARGET/debug/*.wasm`, and `cargo clippy` type-checks without
-# emitting a component, so without this the test step below runs against
-# whatever artifacts happen to be on disk — which is the "it passed locally"
-# the gate exists to close. The packages are derived from the workspace rather
-# than listed: `ci.yml` records a hand-written list drifting three times.
-# shellcheck disable=SC2086
-if ! build_out=$(cargo build --target "$WASM_TARGET" $WASM_PKGS --quiet 2>&1); then
-    grep -E "^(error|warning)" <<<"$build_out" | sort -u | head -20
-    fail "cargo build on $WASM_TARGET"
-# shellcheck disable=SC2086
-elif ! wasm_out=$(cargo clippy --target "$WASM_TARGET" $WASM_PKGS --quiet -- -D warnings 2>&1); then
-    grep -E "^(error|warning)" <<<"$wasm_out" | sort -u | head -20
-    fail "clippy on $WASM_TARGET"
-else
-    echo "  PASS ($(($(wc -w <<<"$WASM_PKGS")/2)) packages, components written to target/$WASM_TARGET/debug)"
-fi
 
 echo "[Rule 10] cargo fmt --all --check..."
 if cargo fmt --all --check >/dev/null 2>&1; then echo "  PASS"
@@ -87,9 +58,10 @@ else grep -E "^error" <<<"$out" | head -20; fail "cargo deny"; fi
 
 echo "[Docs] Language, tense, links, the record index, no CLAUDE.md..."
 python3 scripts/audit/documents.py || ERROR=1
-# Not `cargo doc -D warnings`: four public doc comments link to private items,
-# all of them older than this gate (ROADMAP.md section 4). It joins the step
-# above with the unit that fixes them.
+
+echo "[Rule 10] cargo doc --no-deps -D warnings..."
+if out=$(RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --quiet 2>&1); then echo "  PASS"
+else grep -E "^(error|warning)" <<<"$out" | sort -u | head -20; fail "cargo doc"; fi
 
 echo "[Rule 14] Secrets, personal data and paths outside the project..."
 BEFORE=$ERROR; ERROR=0

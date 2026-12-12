@@ -1,9 +1,8 @@
 # Roadmap
 
 Where the work is, what is next, and what is still open. The rules are in the
-phase documents; the design is in [ARCHITECTURE.md](ARCHITECTURE.md), and where
-it is going in [ARCHITECTURE-NEXT.md](ARCHITECTURE-NEXT.md), which is not
-implemented. Completed phases and the AWU index are in
+phase documents; the design is in [ARCHITECTURE.md](ARCHITECTURE.md), and the
+rewrite's in its records, ADR-0011 to 0013. Completed phases and the AWU index are in
 [docs/plans-archive.md](docs/plans-archive.md).
 
 ## 1. Status
@@ -44,7 +43,15 @@ not a log; history is in git.
   planted match first. Nothing was pushed.
 - **Done**: `TESTING.md` V4's enforcer column restated to the tags `git tag -l`
   lists (ADR-0008, third amendment).
-- **Next**: Phase 78, the harness (§2).
+- **Done**: AWU 1008 — the old code deleted, one binary crate whose `main`
+  does nothing, and the gate, CI, `project.py`, `AGENTS.md`, `AUDITING.md`,
+  `CODING.md` (Rule 22 retired), `ARCHITECTURE.md` and `README.md` restated to
+  it (ADR-0012's amendment). The last working `rad` is the tag `v0.10.0`.
+- **Done**: AWU 1009 — brodo's lint table and `clippy.toml`, Rule 1 at 50
+  lines of code per function, `cargo doc -D warnings` in the gate (ADR-0012's
+  second amendment).
+- **Next**: AWU 1010, `source.py` and `lint_filter.py`, with the file-length
+  check and the choice between `rad`'s T1 and brodo's for where tests live.
 - **Unresolved problems**: how a release is distributed, open in ADR-0008's
   2026-12-12 amendment and needed before 0.11.0. The known flake in §4
   concerns code Phase 79 deletes.
@@ -61,30 +68,47 @@ a passing gate (TESTING.md §4), before its version is set if it sets one
 
 ### Phase 78 — The rewrite's harness
 
-[ADR-0012](docs/adr/0012-the-rewrites-harness-is-brodos-cut-to-rad.md). The
-units are written out with their scope and Definition of Done when the phase
-starts (PLANNING.md §1).
+[ADR-0012](docs/adr/0012-the-rewrites-harness-is-brodos-cut-to-rad.md). One
+rule and its check per unit, in this order. The human chose on 2026-12-12 to
+delete the old code first, so that no rule needs an exemption for it.
 
-- [ ] `AGENTS.md` and `AUDITING.md` restated to ADR-0011 and 0012: no
-      `ARCHITECTURE-NEXT.md`, no `rad.json` permissions in principle 4
-- [ ] `fuzz/`, outside the workspace, and the check that it depends on each
-      crate holding untrusted input
-- [ ] The rule documents cut to the rewrite: `CODING.md` with Rule 22 retired,
-      `TESTING.md` with fuzz, mutation and scratch-directory rules, `PLANNING.md`
-      reduced to what a check holds or the human decides
-- [ ] `clippy.toml`, `source.py`, `lint_filter.py`, `selftest.py`, `tests.py`
-      and `commit_msg_check.py`, adapted from brodo
-- [ ] `git_guard.py` in place of `claude_guard.py`
-- [ ] `pre-push`: everything a push sends scanned with both rule sets, a
-      non-`noreply` email refused, a recorded gate pass required
-- [ ] `cargo deny`'s advisories on; `CHANGELOG.md`, and `SECURITY.md` naming
-      no sandbox, credentials sent away on instructions the model reads, and
-      the container as the defence
-- [ ] `TESTING.md`'s V rows restated to ADR-0008's 2026-12-12 amendment:
-      promises, the history format version, `CHANGELOG.md` in place of §5, and
-      `rust-version` within a MINOR, each with its check
+- [x] AWU 1008: the old code deleted, leaving one binary crate whose `main`
+      does nothing, and the gate, `project.py`, the documents and `CODING.md`
+      restated to it; Rule 22 retired. **DoD**: the gate passes, and fails
+      when the crate is given a clippy warning. **Result**: the gate passes
+      with 0 tests, and an unused variable in `main` fails its clippy step
+- [x] AWU 1009: `[workspace.lints]` and `clippy.toml` as brodo's, with the
+      human's choice of Rule 1's length. **DoD**: each lint fires once on a
+      planted case and the gate passes without it. **Result**: 50 for
+      functions and 300 for files (the latter held in AWU 1010); seventeen
+      lints each fired on a planted case; `cargo doc -D warnings` joined the gate
+- [ ] AWU 1010: `source.py` and `lint_filter.py` (Rules 2, 8, 9, 15, 19, T1).
+      **DoD**: each check fails on a planted case
+- [ ] AWU 1011: `selftest.py`, trying every check so far on a copy of the
+      tree. **DoD**: it fails when one check is broken into passing everything
+- [ ] AWU 1012: `tests.py` and `test-list.txt` (T2). **DoD**: a deleted test
+      fails the gate, and the `commit-msg` hook asks a record of it
+- [ ] AWU 1013: `git_guard.py` in place of `claude_guard.py`, with the human's
+      choice of what may be pushed. **DoD**: `selftest.py` gives it a call to
+      pass and one to block, for each thing it refuses
+- [ ] AWU 1014: `pre-push` and `leak_input.py` — everything a push sends
+      scanned with both rule sets, a non-`noreply` email refused, a recorded
+      gate pass required. **DoD**: a planted secret, a planted personal match
+      and a planted email each refuse a push to a local bare repository
+- [ ] AWU 1015: `commit_msg_check.py` requires `ROADMAP.md` §1 changed by a
+      commit that adds a record or ticks a box. **DoD**: such a commit without
+      it is refused
+- [ ] AWU 1016: `cargo deny`'s advisories on; `fuzz/` outside the workspace
+      and its check; `mutants.py` and `rss_guard.py` (T11), and the
+      scratch-directory rule (T15). **DoD**: each check fails on a planted case
+- [ ] AWU 1017: `TESTING.md`'s V rows restated to ADR-0008's amendments and
+      `CHANGELOG.md` in place of §5, with `workspace.py`'s checks. **DoD**:
+      `CHANGELOG.md` and `Cargo.toml` disagreeing fails the gate
+- [ ] AWU 1018: `SECURITY.md`, and `AGENTS.md`, `AUDITING.md` and
+      `PLANNING.md` restated to ADR-0011 to 0013. **DoD**: `documents.py`
+      passes and AUDITING.md's step table matches the gate's step lines
 - [ ] Retrospective and refactoring (PLANNING.md §7)
-- [ ] **Accepted when** the gate passes on an empty crate and `selftest.py`
+- [ ] **Accepted when** the gate passes on the empty crate and `selftest.py`
       shows every check failing on the defect it exists to find
 
 ### Phase 79 — The rewrite
@@ -106,13 +130,10 @@ starts (PLANNING.md §1).
 - [ ] The format version of the session's layout and the journal, and a fuzz target for each untrusted
       input: the provider's stream, the history file, skill frontmatter, the
       configuration
-- [ ] The old code deleted: `src/`, `modules/`, `ext/`, `crates/`, `models/`,
-      `wit/`, `templates/` and their tests
 - [ ] `ARCHITECTURE.md`, `CONFIG.md`, `EXTENSIONS.md` and `README.md`
       rewritten, `ARCHITECTURE-NEXT.md` deleted
 - [ ] Retrospective and refactoring (PLANNING.md §7)
-- [ ] **Accepted when** nothing ADR-0011 deletes is left and its six parts are
-      there, with ADR-0013's changes
+- [ ] **Accepted when** ADR-0011's parts are there, with ADR-0013's changes
 
 ### Phase 80 — Freehand's other interfaces
 

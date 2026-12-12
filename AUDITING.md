@@ -10,12 +10,9 @@ must end `=== AUDIT PASSED ===`. **Read its last line, not its first.** It needs
 missing.
 
 It unsets `RUSTFLAGS`, `CARGO_ENCODED_RUSTFLAGS`, `CLIPPY_CONF_DIR` and
-`RUSTDOCFLAGS` so a user's environment cannot switch a lint off. It does **not**
-set `RUSTFLAGS` to empty, which is what `project_template_rust` does: an empty
-`RUSTFLAGS` overrides `.cargo/config.toml`'s `target.wasm32-wasip2.rustflags`
-too, and the component build needs that entry. `workspace.py` is what holds the
-repository's own configuration to the one allowed entry, so nothing is lost by
-leaving it in force.
+`RUSTDOCFLAGS` so a user's environment cannot switch a lint off, and
+`workspace.py` holds the repository's own cargo configuration to set no
+`rustflags` at all.
 
 The project's own settings — where a member may live, the layer order, the
 application crates, the crates that read untrusted input, the targets, the
@@ -35,11 +32,11 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 | :--- | :--- |
 | Toolchain: `rust-version`, `rust-toolchain.toml` and the running `rustc` agree | — |
 | [`workspace.py`](scripts/audit/workspace.py): members, lint inheritance, layer order, toolchain, `rustflags`, one version, the release record | 11, 19, 23, L1, V1, V3 |
-| `cargo clippy --workspace --all-targets -- -D warnings`, with `[workspace.lints]` | 7, 10, 17, 18 |
-| `cargo clippy --target wasm32-wasip2` over every member under `modules/` and `ext/` | 22 |
+| `cargo clippy --workspace --all-targets -- -D warnings`, with `[workspace.lints]` and `clippy.toml` | 1, 4, 6, 7, 9, 10, 16, 17, 18, 19 |
 | `cargo fmt --all --check` | 10 |
 | `cargo deny check licenses bans sources` | 13 |
 | [`documents.py`](scripts/audit/documents.py): language, tense, links, the record index, enforcer claims, no `CLAUDE.md` | AGENTS.md writing rules 1, 2, 4, 6 |
+| `cargo doc --no-deps -D warnings` | 10 |
 | `betterleaks` over the tree and the history, the personal rules, [`paths.py`](scripts/audit/paths.py) | 14 |
 | Companion test files declared, and no test switched off | T1, T3 |
 | `cargo test --workspace --no-fail-fast` | TESTING.md section 4 |
@@ -49,16 +46,13 @@ section 4:
 
 - `cargo deny check advisories` — 36 outstanding, and scanning is off by a
   decision recorded in `deny.toml`. Turning it on is a rule change.
-- `cargo doc -D warnings` — four public doc comments link to private items, all
-  older than this gate.
 - The fuzzer — there is none. TESTING.md T7 says which crates would want one.
 - `scripts/audit/source.py` — not written: none of its three checks passes yet,
   and a check that cannot fail is a comment.
 
 **Two traps the script guards against.** A path in `clippy.toml` that resolves
 to nothing is a warning `-D warnings` does not promote, so the ban silently does
-nothing; the script fails on it. (There is no `clippy.toml` yet; the guard is
-there for when Rule 6 adds one.) And a member without `[lints] workspace = true`
+nothing; the script fails on it. And a member without `[lints] workspace = true`
 escapes every lint in the table; `workspace.py` fails on it.
 
 **A step that finds nothing must be shown to find something.** After changing a
@@ -135,11 +129,7 @@ gate runs `licenses`, `bans` and `sources`, all of which pass.
 
 It does not run `advisories`, and that is a decision `deny.toml` records: the
 check needs a fetched advisory database, which would fail an offline build for a
-reason unrelated to licence compliance. `cargo deny check advisories` reports 36
-vulnerabilities, most of them from `wasmtime` 29.0.0 and `reqwest` 0.11, and
-several of the `wasmtime` ones are sandbox escapes — advisories against the
-boundary `AGENTS.md` principle 4 says the permission lists rest on. `ROADMAP.md`
-section 4 carries the work.
+reason unrelated to licence compliance. ADR-0012 turns it on in AWU 1016.
 
 An *unmatched license allowance* warning means no dependency uses that licence.
 

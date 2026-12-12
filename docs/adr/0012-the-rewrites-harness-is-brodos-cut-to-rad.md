@@ -1,6 +1,6 @@
 # ADR-0012: The rewrite's harness is brodo's, cut to what `rad` is
 
-- **Status**: Accepted
+- **Status**: Amended
 - **Date**: 2026-12-12
 
 ## Context
@@ -90,3 +90,46 @@ which cannot hold the personal rules.
   it; `git_guard.py` stops an agent doing it.
 - `PLANNING.md`'s procedural rules are cut to what a check holds or the human
   decides, which this record's acceptance does not yet settle row by row.
+
+## Amendment, 2026-12-12
+
+**The human chose to delete the old code at Phase 78's start**, rather than
+build the new crate beside it, so that no rule needed an exemption for code
+about to go and two binaries were never named `rad`. AWU 1008 deleted `src/`,
+`modules/`, `ext/`, `crates/`, `models/`, `wit/`, `templates/`, `tests/`,
+`update_models.py`, `scripts/build_all.sh`, the release workflow,
+`.cargo/config.toml`, `ARCHITECTURE-NEXT.md`, `EXTENSIONS.md` and `CONFIG.md`,
+and left one binary crate whose `main` does nothing.
+
+What that changed in the rules:
+
+- `CODING.md` Rule 22, the WebAssembly build, was retired; its number is not
+  reused. Rule 12's list of crates that compile C became empty.
+- The gate's WebAssembly step went, with CI's copy of its build, the toolchain's
+  `wasm32-wasip2` target, and `project.py`'s settings for the deleted members:
+  `MEMBER_DIRS`, `LAYERS`, `TARGETS`, `C_BUILDERS` and `ALLOWED_RUSTFLAGS` now
+  name only the one crate or nothing, and `DETACHED` and `UNTRUSTED_INPUT` are
+  empty.
+- `documents.py` no longer exempts `ARCHITECTURE-NEXT.md`, which is gone, and
+  `AGENTS.md`'s table no longer lists the three deleted documents.
+
+The gate passed on the empty crate, with 0 tests, and failed at its clippy step
+when `main` was given an unused variable.
+
+## Amendment, 2026-12-12: the lint table
+
+AWU 1009 took brodo's `[workspace.lints]` and `clippy.toml` whole, with two
+differences: `unsafe_code` is `forbid`, since the rewrite has no module that
+needs `unsafe`, and `missing_docs` is held by `cargo doc -D warnings`, which the
+gate now runs. Rule 4 became "no `unsafe` anywhere"; its exemption for tests
+that call `set_var` went with the old tests.
+
+**Rule 1's function length became 50**, brodo's, in place of `rad`'s 40, which
+nothing had held. The human chose it on 2026-12-12, and chose to keep the file
+length of 300 lines and hold it with a line count in `source.py` (AWU 1010)
+rather than a count of functions, which measures neither what a reader has to
+read nor what Rust's `impl` blocks make natural. `clippy::too_many_lines` counts
+a body's code lines, not its comments or blank lines: 50 passed and 51 failed.
+
+Every lint was shown to fire on a planted case in a scratch copy: Rules 1, 4,
+6, 7, 9, 10, 16, 17, 18 and 19, seventeen lints in all.

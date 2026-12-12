@@ -26,7 +26,7 @@ jobs:
           fetch-depth: 0
 
       - name: Setup Rust toolchain
-        # The version and the wasm target both come from rust-toolchain.toml,
+        # The version comes from rust-toolchain.toml,
         # which the gate also holds against Cargo.toml's rust-version.
         uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
@@ -83,24 +83,8 @@ jobs:
       - name: Setup Rust toolchain
         uses: actions-rust-lang/setup-rust-toolchain@v1
 
-      - name: Build the Wasm components the integration suite loads
-        # The same command the gate's Rule 22 step runs, and the only thing in
-        # this file duplicated from it. 33 integration tests load
-        # `target/wasm32-wasip2/debug/*.wasm`; without this they run against
-        # whatever is on disk, which on a fresh runner is nothing. The packages
-        # are derived from the workspace: a hand-written list drifted three
-        # times, and a package that never builds looks exactly like one that
-        # passes.
-        shell: bash
-        run: |
-          PKGS=$(cargo metadata --no-deps --format-version 1 \
-            | python3 -c 'import sys,json;print(" ".join("-p "+p["name"] for p in json.load(sys.stdin)["packages"] if "/ext/" in p["manifest_path"] or "/modules/" in p["manifest_path"]))')
-          echo "packages: $PKGS"
-          cargo build --target wasm32-wasip2 $PKGS
-
       - name: Cargo test
-        # `--workspace` is required, not decorative: without it cargo selects
-        # only the root package and silently skips every test in `ext/` and
-        # `models/` (TESTING.md T8).
+        # `--workspace`, as the gate runs it, so a member added later is not
+        # skipped (TESTING.md T8).
         shell: bash
         run: cargo test --workspace --no-fail-fast

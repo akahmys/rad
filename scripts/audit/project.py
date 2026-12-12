@@ -5,58 +5,29 @@ Changing this file is changing a rule (AGENTS.md, "Changing the rules").
 """
 
 # Where a workspace member may live (CODING.md L1). The root package is ".".
-MEMBER_DIRS = [".", "crates", "models", "modules", "ext", "templates"]
+MEMBER_DIRS = ["."]
 
-# Rule 11. A member may depend only on members earlier in this list. The modules
-# depend on `rad-sdk` and nothing on each other, so their order among themselves
-# carries no claim; what the list states is that none of them may depend on
-# `rad-orchestrator` or on the host.
-LAYERS = [
-    "rad-abi",
-    "rad-models",
-    "rad-sdk",
-    "context-module",
-    "mcp-module",
-    "echo-module",
-    "relay-module",
-    "pong-module",
-    "spawn-module",
-    "net-module",
-    "llm-openai-module",
-    "skills-module",
-    "policy-module",
-    "agent-loop-module",
-    "dag-module",
-    "ui-module",
-    "rad-orchestrator",
-    "rad",
-]
+# Rule 11. A member may depend only on members earlier in this list.
+LAYERS = ["rad"]
 
-# A member outside the layer order: it neither depends on one nor is depended on
-# by one. The authoring template is built to prove it still compiles.
-DETACHED = ["rad-extension-template"]
+# A member outside the layer order. None since the rewrite began (ADR-0011).
+DETACHED = []
 
 # Application crates. They may print, and use `anyhow` or `String` errors.
 APPLICATIONS = ["rad"]
 
 # Crates that read untrusted input, where indexing and slicing are banned
-# (Rule 3). `llm-openai-module` belongs here in substance and is not on the list
-# yet: `session.rs` slices its UTF-8 tail once, in a function no test covers
-# (ROADMAP.md section 4).
-UNTRUSTED_INPUT = ["rad-models", "mcp-module", "skills-module", "dag-module"]
+# (Rule 3). Empty until the rewrite's first parser lands (ADR-0012).
+UNTRUSTED_INPUT = []
 
 # The targets the project is built for. Adding one is a claim that it works.
-TARGETS = ["aarch64-apple-darwin", "wasm32-wasip2"]
+TARGETS = ["aarch64-apple-darwin"]
 
-# The dependencies that compile C. `rad` is not pure Rust and does not claim to
-# be — the template's rule does not transfer — so what the audit holds is this
-# list and no more. A fifth entry needs a record.
-C_BUILDERS = ["ring", "tree-sitter", "tree-sitter-rust", "wasmtime"]
+# The dependencies that compile C. A new entry needs a record.
+C_BUILDERS = []
 
-# The one `rustflags` entry the repository may set, and the target it is set for.
-# A component links against host functions the guest does not define, so the
-# wasm build needs it; anything else can switch a lint off without a trace.
-ALLOWED_RUSTFLAGS = {"wasm32-wasip2": ["-C", "link-args=--allow-undefined"]}
+# The `rustflags` entries the repository may set, by target. None.
+ALLOWED_RUSTFLAGS = {}
 
 
 if __name__ == "__main__":

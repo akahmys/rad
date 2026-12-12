@@ -6,84 +6,36 @@ license = "MIT"
 # Held equal to rust-toolchain.toml's channel.
 rust-version = "1.97"
 
-# Every member inherits these with `[lints] workspace = true`. A member that does
-# not declare it escapes the table silently, which is why the audit will check
-# for it (AUDITING.md).
-#
-# These are the lints `rad` satisfies across every member and target today, so
-# the table lands clean. The rest of the rules in CODING.md each arrive with the
-# unit that makes the tree pass them (ROADMAP.md section 2).
-[workspace.lints.clippy]
-match_wildcard_for_single_variants = "deny" # a new enum variant must break the match
-cast_possible_wrap = "deny"                 # no cast that can turn a value negative
-cast_sign_loss = "deny"                     # no cast that can drop a sign
-float_cmp = "deny"                          # no == between floats
-dbg_macro = "deny"                          # no dbg! left in the tree
+# Every member inherits these with `[lints] workspace = true` (Rule 23); the
+# rule each serves is named beside it (CODING.md). Thresholds and bans are in
+# clippy.toml.
+[workspace.lints.rust]
+unsafe_code = "forbid"                       # Rule 4: no unsafe anywhere
+missing_docs = "warn"                        # Rule 10, denied by -D warnings
 
-# The one version (ADR-0008). Every member but the detached template inherits it,
-# and closing a milestone raises MINOR (TESTING.md V1, V2).
+[workspace.lints.clippy]
+too_many_lines = "deny"                      # Rule 1 (threshold in clippy.toml)
+disallowed_types = "deny"                    # Rule 6 (the list in clippy.toml)
+wildcard_enum_match_arm = "deny"             # Rule 7
+match_wildcard_for_single_variants = "deny"  # Rule 7: the case the lint above skips
+let_underscore_must_use = "deny"             # Rule 9
+infinite_loop = "deny"                       # Rule 16: a loop with no exit only
+cast_possible_truncation = "deny"            # Rule 17
+cast_possible_wrap = "deny"                  # Rule 17
+cast_sign_loss = "deny"                      # Rule 17
+float_cmp = "deny"                           # Rule 17
+dbg_macro = "deny"                           # Rule 18
+print_stdout = "deny"                        # Rule 18
+print_stderr = "deny"                        # Rule 18
+allow_attributes = "deny"                    # Rule 19: an exception is #[expect]
+allow_attributes_without_reason = "deny"     # Rule 19: with a reason
+
+# The one version (ADR-0008). Every member inherits it.
 [workspace.package]
 version = "0.10.0"
-
-[workspace.dependencies]
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-serde_bytes = "0.11"
-wit-bindgen = "0.36.0"
-thiserror = "2.0.18"
-anyhow = "1.0"
-
-[dependencies]
-serde = { workspace = true }
-serde_json = { workspace = true }
-serde_bytes = { workspace = true }
-thiserror = { workspace = true }
-anyhow = { workspace = true }
-jsonc-parser = { version = "0.26", features = ["serde"] }
-dirs = "5.0"
-clap = { version = "4.4", features = ["derive"] }
-nix = { version = "0.29", features = ["process", "signal", "term"] }
-diffy = "0.3"
-wasmtime = { version = "29.0.0", features = ["wat", "component-model", "cache"] }
-wasmtime-wasi = "29.0.0"
-portable-pty = "0.8"
-reqwest = { version = "0.11", features = ["stream", "json", "rustls-tls"] }
-parking_lot = "0.12"
-tokio = { version = "1", features = ["rt", "rt-multi-thread", "time", "sync", "macros"] }
-futures-util = "0.3"
-bytes = "1"
-rustyline = "14.0"
-crossterm = "0.27"
-rad-models = { path = "models" }
-rad-abi = { path = "crates/rad-abi" }
-tree-sitter = "0.20"
-tree-sitter-rust = "0.20"
-
-[dev-dependencies]
-tempfile = "3.8"
 
 [lints]
 workspace = true
 
 [workspace]
-members = [
-    ".",
-    "ext/rad-orchestrator",
-    "models",
-    "crates/rad-abi",
-    "crates/rad-sdk",
-    "modules/context",
-    "modules/mcp",
-    "modules/echo",
-    "modules/relay",
-    "modules/pong",
-    "modules/spawn",
-    "modules/net",
-    "modules/llm-openai",
-    "modules/skills",
-    "modules/policy",
-    "modules/agent-loop",
-    "modules/dag",
-    "modules/ui",
-    "templates/rust",
-]
+members = ["."]

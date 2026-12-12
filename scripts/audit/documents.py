@@ -35,10 +35,6 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 
 # Exempt from the language check, each for a reason that ends.
 LANGUAGE_EXEMPT = {
-    # 597 lines. It is dissolved by the architecture merge ROADMAP.md section 4
-    # queues; translating a document that is about to be merged away is work
-    # thrown twice.
-    "ARCHITECTURE-NEXT.md",
     # A historical archive. Its entries are how the current design was arrived
     # at, and rewriting their wording would change the record.
     "docs/plans-archive.md",
