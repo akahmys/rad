@@ -53,8 +53,10 @@ not a log; history is in git.
 - **Done**: AWU 1010 — `source.py`, `lint_filter.py` and the Rule 2 step:
   Rules 1 (file length), 2, 8, 9, 15 and 19 and T1 and T3 held, tests kept in
   companion `tests.rs` files (ADR-0012's third amendment).
-- **Next**: AWU 1011, `selftest.py`, so that each check so far is tried on a
-  planted case in every gate rather than once by hand.
+- **Done**: AWU 1011 — `selftest.py` in the gate, 17 cases (ADR-0012's fourth
+  amendment).
+- **Next**: AWU 1012, `tests.py` and `test-list.txt`, so that a deleted test
+  fails the gate.
 - **Unresolved problems**: how a release is distributed, open in ADR-0008's
   2026-12-12 amendment and needed before 0.11.0. The known flake in §4
   concerns code Phase 79 deletes.
@@ -88,8 +90,10 @@ delete the old code first, so that no rule needs an exemption for it.
 - [x] AWU 1010: `source.py` and `lint_filter.py` (Rules 2, 8, 9, 15, 19, T1).
       **DoD**: each check fails on a planted case. **Result**: 14 planted
       cases each fail naming their rule, and their passing pairs pass
-- [ ] AWU 1011: `selftest.py`, trying every check so far on a copy of the
-      tree. **DoD**: it fails when one check is broken into passing everything
+- [x] AWU 1011: `selftest.py`, trying every check so far on a copy of the
+      tree. **DoD**: it fails when one check is broken into passing
+      everything. **Result**: 17 cases; `source.py`, `workspace.py` and
+      `claude_guard.py` broken in turn each failed every case of theirs
 - [ ] AWU 1012: `tests.py` and `test-list.txt` (T2). **DoD**: a deleted test
       fails the gate, and the `commit-msg` hook asks a record of it
 - [ ] AWU 1013: `git_guard.py` in place of `claude_guard.py`, with the human's

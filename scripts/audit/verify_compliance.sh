@@ -141,6 +141,9 @@ fi
 echo "[T3] No test switched off without naming what it needs..."
 python3 scripts/audit/source.py --ignores || ERROR=1
 
+echo "[Selftest] Each script's check passes the tree and fails a planted defect..."
+python3 scripts/audit/selftest.py || ERROR=1
+
 echo "[Gate] cargo test --workspace..."
 if out=$(cargo test --workspace --no-fail-fast --quiet 2>&1); then
     echo "  PASS ($(grep -oE 'test result: ok\. [0-9]+ passed' <<<"$out" \

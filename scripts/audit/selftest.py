@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""The audit's own checks tried on cases of known answer (AUDITING.md, ADR-0012).
+
+Each hand-written check of `scripts/audit/` and `scripts/hooks/` is run on a copy of the
+working tree, `target/selftest/`, once as it is, where it must pass, and once with a
+defect it exists to find, where it must fail; a guard is given a call it must let through
+and one it must block. A check that passes a case it should fail, or fails one it should
+pass, fails this, so that a check broken into passing everything is found in every gate.
+Adapted from brodo's.
+
+Not tried here: `project.py`, settings the rest read; `verify_compliance.sh`, whose
+steps that call no script here were each shown to fail when written (ADR-0012's
+amendments); the commit hooks' betterleaks calls, likewise.
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Callable, Optional
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+COPY = ROOT / "target" / "selftest"
+PY = sys.executable
+MAIN = "src/main.rs"
+MESSAGE = "target/selftest-message"  # git-ignored, so the tree stays clean
+
+
+def git(*args: str, cwd: Path = COPY) -> str:
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True,
+                          check=True).stdout
+
+
+def make_copy() -> None:
+    """The working tree, tracked and untracked files git would commit, as one commit of
+    a repository of its own, so that a case can be undone by a checkout."""
+    shutil.rmtree(COPY, ignore_errors=True)
+    COPY.mkdir(parents=True)
+    git("init", "-q")
+    names = git("ls-files", "-co", "--exclude-standard", "-z", cwd=ROOT).split("\0")
+    for name in filter(None, names):
+        source = ROOT / name
+        if source.is_file():
+            target = COPY / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+    git("add", "-A")
+    git("-c", "user.name=selftest", "-c", "user.email=selftest@invalid",
+        "commit", "-q", "--no-verify", "-m", "selftest")
+
+
+def reset() -> None:
+    git("reset", "-q", "--hard")
+    git("clean", "-fdq", "-e", "target")
+
+
+def append(path: str, text: str) -> Callable[[], None]:
+    def edit() -> None:
+        (COPY / path).parent.mkdir(parents=True, exist_ok=True)
+        with open(COPY / path, "a", encoding="utf-8") as f:
+            f.write(text)
+    return edit
+
+
+def replace(path: str, old: str, new: str) -> Callable[[], None]:
+    def edit() -> None:
+        file = COPY / path
+        text = file.read_text()
+        if old not in text:
+            raise SystemExit(f"selftest: {path} no longer holds {old!r}; update the case")
+        file.write_text(text.replace(old, new, 1))
+    return edit
+
+
+def stage(path: str, text: str) -> Callable[[], None]:
+    def edit() -> None:
+        append(path, text)()
+        git("add", path)
+    return edit
+
+
+def message(text: str) -> Callable[[], None]:
+    def edit() -> None:
+        (COPY / MESSAGE).write_text(text)
+    return edit
+
+
+def hook_call(command: str) -> str:
+    return json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
+
+
+def clippy_finding(lint: str) -> str:
+    return json.dumps({"reason": "compiler-message", "message": {
+        "code": {"code": lint}, "level": "warning", "message": "selftest",
+        "spans": [{"file_name": MAIN, "line_start": 1, "is_primary": True}]}})
+
+
+SOURCE = [PY, "scripts/audit/source.py"]
+NOT_AN_APPLICATION = replace("scripts/audit/project.py", 'APPLICATIONS = ["rad"]', "APPLICATIONS = []")
+
+# (name, command, its standard input as it is, its standard input with the defect, the
+# defect made to the copy, the exit code expected with it); as it is, every case exits 0.
+Case = tuple[str, list[str], Optional[str], Optional[str], Callable[[], None], int]
+CASES: list[Case] = [
+    ("documents.py: a link that resolves to nothing",
+     [PY, "scripts/audit/documents.py"], None, None,
+     append("README.md", "\n[selftest](selftest-missing.md)\n"), 1),
+    ("workspace.py: a version the release record does not state",
+     [PY, "scripts/audit/workspace.py"], None, None,
+     replace("Cargo.toml", 'version = "0.10.0"', 'version = "0.10.1"'), 1),
+    ("source.py: a file over 300 lines",
+     SOURCE, None, None, append(MAIN, "\n" * 300), 1),
+    ("source.py: an assert in production code",
+     SOURCE, None, None, append(MAIN, "\nfn selftest() { assert!(1 + 1 == 2); }\n"), 1),
+    ("source.py: recursion without a bound",
+     SOURCE, None, None, append(MAIN, "\nfn selftest(n: u8) -> u8 {\n    selftest(n)\n}\n"), 1),
+    ("source.py: an exception for a lint no rule lets one cover",
+     SOURCE, None, None,
+     append(MAIN, '\n#[expect(clippy::dbg_macro, reason = "selftest")]\nfn selftest() {}\n'), 1),
+    ("source.py: a test module inline in a production file",
+     SOURCE, None, None, append(MAIN, "\n#[cfg(test)]\nmod tests {}\n"), 1),
+    ("source.py: a tests.rs no module declares",
+     SOURCE, None, None, append("src/tests.rs", "fn selftest() {}\n"), 1),
+    ("source.py --errors: a String as an error outside an application",
+     [*SOURCE, "--errors"], None, None,
+     lambda: (NOT_AN_APPLICATION(),
+              append(MAIN, "\nfn selftest() -> Result<(), String> { Ok(()) }\n")()), 1),
+    ("source.py --errors: errors filtered away",
+     [*SOURCE, "--errors"], None, None,
+     append(MAIN, "\nfn selftest(v: Vec<Result<u8, u8>>) -> Vec<u8> {\n"
+                  "    v.into_iter().filter_map(Result::ok).collect()\n}\n"), 1),
+    ("source.py --ignores: an ignore with no reason",
+     [*SOURCE, "--ignores"], None, None,
+     append(MAIN, "\n#[test]\n#[ignore]\nfn selftest() {}\n"), 1),
+    ("paths.py: a relative path out of the project",
+     [PY, "scripts/audit/paths.py"], None, None,
+     append("README.md", "\n[selftest](../../selftest.md)\n"), 1),
+    ("lint_filter.py: a finding of a named lint",
+     [PY, "scripts/audit/lint_filter.py", "clippy::panic"],
+     json.dumps({"reason": "build-finished", "success": True}),
+     clippy_finding("clippy::panic"), lambda: None, 1),
+    ("commit_msg_check.py: a rule changed with no record",
+     [PY, "scripts/hooks/commit_msg_check.py", MESSAGE], None, None,
+     stage("CODING.md", "\nselftest\n"), 1),
+    ("commit_msg_check.py: a message not in English",
+     [PY, "scripts/hooks/commit_msg_check.py", MESSAGE], None, None,
+     message("規則を変える\n"), 1),
+    ("claude_guard.py: a push",
+     [PY, "scripts/hooks/claude_guard.py"], hook_call("git status"),
+     hook_call("git push origin main"), lambda: None, 2),
+    ("claude_guard.py: a commit past the hooks",
+     [PY, "scripts/hooks/claude_guard.py"], hook_call('git commit -m "selftest"'),
+     hook_call('git commit --no-verify -m "selftest"'), lambda: None, 2),
+]
+
+
+def run(command: list[str], stdin: Optional[str]) -> int:
+    return subprocess.run(command, cwd=COPY, input=stdin, capture_output=True, text=True,
+                          env=dict(os.environ), check=False).returncode
+
+
+def main() -> int:
+    make_copy()
+    failures = []
+    for name, command, clean_input, broken_input, defect, code in CASES:
+        reset()
+        (COPY / MESSAGE).parent.mkdir(parents=True, exist_ok=True)
+        (COPY / MESSAGE).write_text("Change a rule\n")
+        clean = run(command, clean_input)
+        defect()
+        broken = run(command, clean_input if broken_input is None else broken_input)
+        if clean != 0 or broken != code:
+            failures.append(f"  FAIL: {name}: exit {clean} as it is (0 expected), "
+                            f"{broken} with the defect ({code} expected)")
+    reset()
+    if failures:
+        print("\n".join(failures))
+        return 1
+    print(f"  PASS ({len(CASES)} checks, each passing as it is and failing on its defect)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -42,6 +42,7 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 | `cargo doc --no-deps -D warnings` | 10 |
 | `betterleaks` over the tree and the history, the personal rules, [`paths.py`](scripts/audit/paths.py) | 14 |
 | [`source.py`](scripts/audit/source.py) `--ignores`: a test switched off names what it needs | T3 |
+| [`selftest.py`](scripts/audit/selftest.py): each script above and each hook's check, on a copy of the tree as it is and with the defect it exists to find | TESTING.md T4 |
 | `cargo test --workspace --no-fail-fast` | TESTING.md section 4 |
 
 **What is not in it**, each with its reason and its entry in `ROADMAP.md`
@@ -57,9 +58,10 @@ nothing; the script fails on it. And a member without `[lints] workspace = true`
 escapes every lint in the table; `workspace.py` fails on it.
 
 **A step that finds nothing must be shown to find something.** After changing a
-check, break the rule once and watch the step fail (TESTING.md T4). Every check
-in this gate was built that way, and the mutations are in each unit's commit
-message.
+check, break the rule once and watch the step fail (TESTING.md T4). For a
+script, the planted case goes into `selftest.py`, which tries every one in every
+gate; for a step that calls cargo or betterleaks, the case is in the record of
+the unit that added it.
 
 ## 2. Secrets, personal data, and paths outside the project
 

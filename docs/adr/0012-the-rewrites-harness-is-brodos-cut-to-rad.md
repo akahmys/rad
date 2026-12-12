@@ -160,3 +160,18 @@ library, so a planted `unwrap` "failed" the step for that reason alone; and a
 function calling itself was not recursion. Each check was then shown to fail
 on its own defect, naming its rule, and to pass the case beside it it must let
 through.
+
+## Amendment, 2026-12-13: the selftest
+
+AWU 1011 took brodo's `selftest.py`: each script's check is run on a copy of
+the tree, `target/selftest/`, as it is and with the defect it exists to find,
+in every gate. Its 17 cases cover `documents.py`, `workspace.py`, each of
+`source.py`'s checks, `paths.py`, `lint_filter.py`, `commit_msg_check.py` and
+`claude_guard.py`; the gate's cargo and betterleaks steps stay outside it,
+each shown to fail in the unit that added it. A case is added with each check
+Phase 78 brings.
+
+`source.py`, `workspace.py` and `claude_guard.py` were each made to exit 0 on
+everything, and the selftest failed on every case of the one broken. A first
+try at the guard failed for the wrong reason, a syntax error from the line that
+broke it, and was redone.
