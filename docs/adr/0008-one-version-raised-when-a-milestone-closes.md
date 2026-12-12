@@ -1,6 +1,6 @@
 # ADR-0008: One version, raised when a milestone closes
 
-- **Status**: Accepted
+- **Status**: Amended
 - **Date**: 2026-10-20
 
 ## Context
@@ -97,3 +97,59 @@ history, and history stays as it was written even where it reads oddly now —
 0.8.0's row names a hash rather than a tag. A version cannot be set without a
 row, nor a row added without the version, which are the two mistakes a release
 can make; whether the row's date and "set by" are right is held by review.
+
+## Amendment, 2026-10-20
+
+**V4's "Enforced by" column described a repository that no longer existed.** It
+said the one tag was `v0.0.0`. `git tag -l` listed three by then: `v0.9.0` on
+`ea17d60` and `v0.10.0` on `fb2be63`, each on the commit that set its version,
+and `v0.0.0` on `c402bb3`. The column was restated to that measurement. V4 is
+still held by nothing, and the tags are local.
+
+The record's own Status still read `Accepted` after the first amendment, and was
+corrected to `Amended`.
+
+## Amendment, 2026-12-12
+
+**The rewrite (ADR-0011) needed versions to mean something to a user.** The
+rules above number releases and record them, but say nothing of what a version
+promises, and V2 would have raised MINOR for Phase 78, which changes nothing a
+user gets. brodo's rules (its `TESTING.md` §5, read 2026-12-12) hold semantic
+versioning over stated promises, a format version per file it writes, a
+changelog in place of a table, and `rust-version` fixed within a MINOR.
+
+The human decided:
+
+- **The version stays below 1.0** until the human decides otherwise (V5). The
+  rewrite's first release raises MINOR from 0.10.0; tags cannot go back.
+- **A milestone that changes nothing a user gets sets no version.** V2 applies
+  to the others.
+- **No version is set until the rewrite has its shape**: the version stays
+  0.10.0 until Phase 79 closes, whatever closes or is fixed before it, and no
+  release is cut in between. The first version after it is 0.11.0.
+- **What a version promises** is the command line and its options, `-p`'s output
+  and exit codes, the configuration file's schema, the history file's format,
+  and where `AGENTS.md` and skills are looked for. The runtime prompt's text, the
+  meter's wording and the model's behaviour promise nothing. Below 1.0 a MINOR
+  may break a promise; from 1.0 only a MAJOR may.
+- **The history file carries a format version of its own**, independent of the
+  release, raised by any change to it. A release reads the format before its
+  own and refuses older ones, naming them.
+- **`CHANGELOG.md` replaces `ROADMAP.md` §5**: a section per version, newest
+  first, its newest the version `Cargo.toml` states, and a change that breaks a
+  promise written under `## Unreleased`, `### Breaking`, in the commit that
+  makes it.
+- **`rust-version` is raised only with MAJOR or MINOR**, never PATCH.
+- **From 1.0, the last release's tests of the command line, the configuration
+  and the history format run against the current code.** `cargo-semver-checks`
+  is not used: `rad` has no library API to check.
+- **A change to the default prices or model names is a PATCH.** Both can be
+  overridden in the configuration.
+
+Open: how a release is distributed — a binary attached to a GitHub release,
+crates.io, or an install script — which decides V4's steps and whether
+`git_guard.py` lets a version tag be pushed; and, after 0.11.0, whether a
+release may be cut between milestones, as brodo's ADR-0040 allows.
+
+`TESTING.md`'s V rows are restated to this in Phase 78, with their checks, as
+the rest of the rules are (ADR-0012). Until then they stand as written.

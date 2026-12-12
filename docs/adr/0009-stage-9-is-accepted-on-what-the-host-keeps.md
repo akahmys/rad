@@ -1,6 +1,6 @@
 # ADR-0009: Stage 9 is accepted on what the host keeps, and the main loop has no stage
 
-- **Status**: Accepted
+- **Status**: Superseded by ADR-0011
 - **Date**: 2026-10-20
 
 ## Context

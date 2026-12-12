@@ -11,88 +11,97 @@ implemented. Completed phases and the AWU index are in
 Overwritten at the end of every unit of work (PLANNING.md §1). It is a snapshot,
 not a log; history is in git.
 
-- **Done**: question 5, answered by [ADR-0009](docs/adr/0009-stage-9-is-accepted-on-what-the-host-keeps.md). Stage 9 is accepted on what the
-  host keeps — `process_event_loop`, the REPL's input and `load_session` stay
-  — and the main loop moving has no stage; `ARCHITECTURE-NEXT.md` §8 records
-  the gap, and question 1 now points there.
-- **Done**: AWU 1007, documentation only — `ARCHITECTURE-NEXT.md` §9.3 and §5
-  say what landed (§2).
-- **Done**: Phase 76, closed 2026-10-20 and moved to `docs/plans-archive.md`.
-  AWU 1002–1004 and its retrospective — a snapshot copies
-  the paths the turn's tool calls name, and never recurses into `target/`,
-  `.git/`, `node_modules/` or `.rad/` (ADR-0007); `src/fs/tests.rs` no longer
-  leaves directories behind when a test fails; and `AGENTS.md` says to run the
-  gate unpiped (ADR-0004, second amendment). The 27 existing snapshot directories
-  were deleted; the volume went from 289 Gi free to 358 Gi (`df -h`,
-  2026-10-20).
-- **After that**: Phase 71's re-validation items, in the order §2 lists them. One of
-  them is blocked on a record: retiring `kernel.dag`, on §3's question 2.
-  Phase 75 (Rule 9, `let_underscore_must_use`, 362 sites) is unstarted and
-  unblocked, so it is the alternative if the records are not wanted yet.
-- **Done**: AWU 1005 and 1006 — one workspace version inherited by every
-  member but the detached template and reported by every module's manifest,
-  set to 0.10.0 by Phase 76's close and recorded in §5 (ADR-0008).
-  `workspace.py` holds V1 and V3. The local tag `v0.10.0` goes on the commit
-  that sets it.
-- **Unresolved problems**: stage 8's `CompleteTask`, which no
-  module owns; the known flake in §4.
-- **Measured and not re-derivable from the code**: switching a member's
-  version back to one cargo has already built does not rebuild its component.
-  In AWU 1005's control, `modules/mcp` went 0.9.0 → 0.1.0 → 0.9.0, and the
-  last build left the 0.1.0 component in place; `touch` on its source was what
-  rebuilt it. Cargo found the 0.9.0 fingerprint fresh while the uplifted
-  `.wasm` was the 0.1.0 one. A version it has not built before is rebuilt, so
-  AWU 1006's 0.10.0 is not exposed, and the clientInfo test is what would say
-  so if it were.
-- Also measured: nothing drives the snapshot
-  path from a native test. `execute_pending_calls` runs in the guest and its
-  `call_host` result is discarded, so what holds the call site to the
-  derivation is the build: reverting it to `.` leaves `snapshot_targets` and
-  `is_inside_workspace` unused, which is three errors under `-D warnings`. That
-  was run, not assumed. A test that watches the RPC the guest sends needs the
-  extension world driven from the host, which stage 8 deletes anyway.
-
-### Phase 71 — what is left of stage 9
-
-AWU 990 landed, so the host owns no conversation at all: `Orchestrator::dag` and
-`DagSubsystemImpl::dag` are gone and a `dag` module is required, with no
-fallback. What remains of stage 9, as [ADR-0009](docs/adr/0009-stage-9-is-accepted-on-what-the-host-keeps.md) restates it:
-
-- **`src/dag.rs` is a door now, not a store** — about 110 lines of dispatch. It
-  could fold into `src/kernel/` once nothing in `src/wasm/` needs it.
-- **`src/session.rs`** stays for `load_session`, used by `startup.rs`, which
-  runs before a kernel exists, and for `prune_sessions`. The module writes the
-  file; the host reads it at boot and tidies old ones.
-- **`src/terminal.rs`** keeps its state machine as the fallback for a `rad` with
-  no `ui` module. Unlike `dag`, `ui` is *not* required: the REPL's input half
-  cannot move until §3.6.1's async lands, so the module is half of `ui-repl` and
-  the host is the other half.
-- **Stage 8's three files** can move now — the terminal and the DAG they needed
-  are both modules. That is the dependency AWU 983 measured running backwards
-  against §9.3's ordering, and it is resolved.
-
-What AWU 990 cost, recorded because the next bulk change will want the number:
-19 test files name the `dag` module in their config, which couples them to the
-`wasm32-wasip2` build. That was the known price of making the module required,
-and it was taken knowingly.
-
-### Phase 74 — closed at 0.9.0
-
-The harness is in place: one gate, five audit scripts, version-controlled hooks,
-a rule table whose every row names its enforcer or says "nothing", six decision
-records, and CI that calls the gate rather than defining checks of its own. The
-retrospective is done and its one adopted proposal is ADR-0006. What the phase
-measured on the way is in `docs/plans-archive.md`; what it left open is in
-section 4.
-
-Phase 75 continues from the other end: the 22 rows that say only "nothing".
+- **Accepted**: [ADR-0011](docs/adr/0011-rad-is-rewritten-as-one-binary.md)
+  and [ADR-0012](docs/adr/0012-the-rewrites-harness-is-brodos-cut-to-rad.md),
+  2026-12-12. `rad` is rewritten as one binary without WebAssembly or a kernel,
+  after Freehand, and the harness comes first, taken from brodo. ADR-0002,
+  0007, 0009 and 0010 are superseded. Phases 71, 72, 75 and 77 in §2 are
+  superseded and kept until the rewrite deletes their subject.
+- **Amended**: [ADR-0011](docs/adr/0011-rad-is-rewritten-as-one-binary.md),
+  2026-12-12 — no undo of files; the history is copied after every turn, the
+  copy is what rewind restores and what replaces a history that no longer
+  reads; `bash` gets the whole environment, provider keys included, and
+  `SECURITY.md` names the threat; Windows is WSL2 only, and Phase 73 says so.
+- **Amended**: [ADR-0008](docs/adr/0008-one-version-raised-when-a-milestone-closes.md),
+  2026-12-12 — what a version promises, a format version for the history file,
+  `CHANGELOG.md` in place of §5, no version for a milestone that changes
+  nothing a user gets, and none at all until Phase 79 closes as 0.11.0. Open: how a release is distributed, and releases between
+  milestones. The V rows change in Phase 78.
+- **Measured**: the 16 commits ahead of `origin/main` (2026-12-12), scanned
+  with the repository's and the personal rules — their changes by
+  `betterleaks git`, their patches, messages, authors and committers through
+  `betterleaks stdin` — found nothing; every email in the range is a `noreply`
+  address, `paths.py` passes, and the tags `v0.9.0` and `v0.10.0` are
+  lightweight and carry no message. Each scan path was shown to fire on a
+  planted match first. Nothing was pushed.
+- **Done**: `TESTING.md` V4's enforcer column restated to the tags `git tag -l`
+  lists (ADR-0008, third amendment).
+- **Next**: Phase 78, the harness (§2).
+- **Unresolved problems**: how a release is distributed, open in ADR-0008's
+  2026-12-12 amendment and needed before 0.11.0. The known flake in §4
+  concerns code Phase 79 deletes.
+- **Superseded, in git**: this section's entries on Phase 71's stage 9, Phase
+  74, Phase 76, AWU 1005–1007, stage 8's `CompleteTask` and their measurements
+  concern code ADR-0011 deletes. They are in `git show c65246c:ROADMAP.md`;
+  the open work they described stays in §2, marked superseded.
 
 ## 2. Milestones
 
 Every milestone closes with a retrospective and refactoring (PLANNING.md §7) and
-a passing gate (TESTING.md §4) before its version is set.
+a passing gate (TESTING.md §4), before its version is set if it sets one
+(ADR-0008, 2026-12-12 amendment).
+
+### Phase 78 — The rewrite's harness
+
+[ADR-0012](docs/adr/0012-the-rewrites-harness-is-brodos-cut-to-rad.md). The
+units are written out with their scope and Definition of Done when the phase
+starts (PLANNING.md §1).
+
+- [ ] `AGENTS.md` and `AUDITING.md` restated to ADR-0011 and 0012: no
+      `ARCHITECTURE-NEXT.md`, no `rad.json` permissions in principle 4
+- [ ] `fuzz/`, outside the workspace, and the check that it depends on each
+      crate holding untrusted input
+- [ ] The rule documents cut to the rewrite: `CODING.md` with Rule 22 retired,
+      `TESTING.md` with fuzz, mutation and scratch-directory rules, `PLANNING.md`
+      reduced to what a check holds or the human decides
+- [ ] `clippy.toml`, `source.py`, `lint_filter.py`, `selftest.py`, `tests.py`
+      and `commit_msg_check.py`, adapted from brodo
+- [ ] `git_guard.py` in place of `claude_guard.py`
+- [ ] `pre-push`: everything a push sends scanned with both rule sets, a
+      non-`noreply` email refused, a recorded gate pass required
+- [ ] `cargo deny`'s advisories on; `CHANGELOG.md`, and `SECURITY.md` naming
+      no sandbox, credentials sent away on instructions the model reads, and
+      the container as the defence
+- [ ] `TESTING.md`'s V rows restated to ADR-0008's 2026-12-12 amendment:
+      promises, the history format version, `CHANGELOG.md` in place of §5, and
+      `rust-version` within a MINOR, each with its check
+- [ ] Retrospective and refactoring (PLANNING.md §7)
+- [ ] **Accepted when** the gate passes on an empty crate and `selftest.py`
+      shows every check failing on the defect it exists to find
+
+### Phase 79 — The rewrite
+
+[ADR-0011](docs/adr/0011-rad-is-rewritten-as-one-binary.md). Blocked on Phase
+78. Its close sets 0.11.0, the first version since 0.10.0 (ADR-0008,
+2026-12-12 amendment).
+
+- [ ] Providers, `bash`, the history file with a copy after every turn, the
+      meter, and the interface with rewind, each with a scripted-provider test
+- [ ] The history file's format version, and a fuzz target for each untrusted
+      input: the provider's stream, the history file, skill frontmatter, the
+      configuration
+- [ ] The old code deleted: `src/`, `modules/`, `ext/`, `crates/`, `models/`,
+      `wit/`, `templates/` and their tests
+- [ ] `ARCHITECTURE.md`, `CONFIG.md`, `EXTENSIONS.md` and `README.md`
+      rewritten, `ARCHITECTURE-NEXT.md` deleted
+- [ ] Retrospective and refactoring (PLANNING.md §7)
+- [ ] **Accepted when** nothing ADR-0011 deletes is left and its six parts are
+      there, but undo, which its 2026-12-12 amendment withdrew
 
 ### Phase 71 — Microkernel Migration: extensions to modules
+
+Superseded by [ADR-0011](docs/adr/0011-rad-is-rewritten-as-one-binary.md);
+kept until Phase 79 deletes its subject.
 
 `ARCHITECTURE-NEXT.md` §9, stages 3–8; stages 3–6 are done and stage 9's moves
 landed with AWU 990.
@@ -122,6 +131,9 @@ landed with AWU 990.
       `load_session`
 
 ### Phase 75 — The rules get their checks
+
+Superseded by [ADR-0011](docs/adr/0011-rad-is-rewritten-as-one-binary.md); kept
+until Phase 79 deletes its subject.
 
 Phase 74 put the harness in place; this one closes the distance between a rule
 being written and a rule being held. Of `CODING.md` and `TESTING.md`'s 40 rule
@@ -172,14 +184,46 @@ on:
 - [ ] **Accepted when** no row in either table says only "nothing" except the
       ones a script cannot hold, and each of those says why
 
+### Phase 77 — The decisions are left to the model
+
+Superseded by [ADR-0011](docs/adr/0011-rad-is-rewritten-as-one-binary.md); kept
+until Phase 79 deletes its subject.
+
+[ADR-0010](docs/adr/0010-the-decisions-are-left-to-the-model.md). Each item is
+a unit; their scope and Definition of Done are written out when the phase
+starts (PLANNING.md §1).
+
+- [ ] Record: the form of the `bash` tool, on `spawn` or a one-tool MCP server
+- [ ] Record: how the model prunes a history that is a DAG
+- [ ] A meter after every turn: context size, tokens, cost, elapsed time
+- [ ] A runtime prompt that describes the environment and states no rules
+- [ ] The `bash` tool, its timeout and detachment the model's to set
+- [ ] The model prunes its own history; windowing, the 2000-character tool
+      output cut and the digest are deleted, and the L3 backoff becomes the one
+      last-resort fallback
+- [ ] Delete the circuit breaker, the `policy` module and its gate in
+      `modules/mcp`, and `hitl_enabled`
+- [ ] `AGENTS.md` and project skills load only from a trusted folder
+- [ ] Retrospective and refactoring (PLANNING.md §7)
+- [ ] **Accepted when** nothing in the list ADR-0010 discards is left in the
+      code, and what it adds is there
+
 ### Phase 72 — Microkernel Migration: DAG/UI extraction and author tooling
+
+Superseded by [ADR-0011](docs/adr/0011-rad-is-rewritten-as-one-binary.md); kept
+until Phase 79 deletes its subject.
 
 `ARCHITECTURE-NEXT.md` §9, stages 9–10. Blocked on Phase 71.
 
-### Phase 73 — Windows support
+### Phase 73 — Windows support, through WSL2
 
-`ARCHITECTURE-NEXT.md` §8. Deliberately after the migration, once `proc-spawn`
-is the single point of process supervision.
+[ADR-0011](docs/adr/0011-rad-is-rewritten-as-one-binary.md)'s 2026-12-12
+amendment: the Linux build under WSL2, no native Windows build. After Phase 79.
+
+- [ ] `README.md` names WSL2 as the way to run `rad` on Windows
+- [ ] The scripted-provider tests pass under WSL2, run once by hand before the
+      first release that claims it, the result in the commit
+- [ ] **Accepted when** both are done
 
 ## 3. Open questions and spikes
 
@@ -188,16 +232,26 @@ implementation (PLANNING.md §2).
 
 | # | Question | Answered by |
 |---|---|---|
-| 1 | How does a module ask the host a question? `GetDag`, `GetActiveLlmProfile` and `GenerateLlmStream` stayed in the extension because a module has no way to ask (`modules/agent-loop/src/messages.rs`) | §3.6.1's async wasmtime, which no stage lands. `ARCHITECTURE-NEXT.md` §8 records it with the main loop (ADR-0009) |
-| 2 | Has `SharedState::dag`'s stated expiry arrived? Its doc comment says the field goes when `dag` becomes a module, which AWU 990 did (`src/kernel/shared.rs`) | **Measured.** The callers were read: `handle_kernel`'s `kernel.dag` arm returns `self.call(from, "dag", "dag.get", "{}")` whenever `dag.get` has a provider, and since AWU 990 made the module required that is every production boot. The `self.dag` branch beneath it is reached only by `tests/agent_loop_tests.rs:252,280`, which set the field themselves, and the one write in production (`src/orchestrator.rs:104`) is never followed by another, so what that branch would return is the graph as it stood at boot. The expiry has arrived; the record is what the AWU in §2 waits on |
+| 1 | How does a module ask the host a question? `GetDag`, `GetActiveLlmProfile` and `GenerateLlmStream` stayed in the extension because a module has no way to ask (`modules/agent-loop/src/messages.rs`) | **Superseded by [ADR-0011](docs/adr/0011-rad-is-rewritten-as-one-binary.md)**, which deletes what it asks about. Before: §3.6.1's async wasmtime, which no stage lands. `ARCHITECTURE-NEXT.md` §8 records it with the main loop (ADR-0009) |
+| 2 | Has `SharedState::dag`'s stated expiry arrived? Its doc comment says the field goes when `dag` becomes a module, which AWU 990 did (`src/kernel/shared.rs`) | **Superseded by [ADR-0011](docs/adr/0011-rad-is-rewritten-as-one-binary.md)**, which deletes what it asks about. Before: **Measured.** The callers were read: `handle_kernel`'s `kernel.dag` arm returns `self.call(from, "dag", "dag.get", "{}")` whenever `dag.get` has a provider, and since AWU 990 made the module required that is every production boot. The `self.dag` branch beneath it is reached only by `tests/agent_loop_tests.rs:252,280`, which set the field themselves, and the one write in production (`src/orchestrator.rs:104`) is never followed by another, so what that branch would return is the graph as it stood at boot. The expiry has arrived; the record is what the AWU in §2 waits on |
 | 3 | Do ADRs replace a place for rationale or add a fifth one? | ADR-0001, and the row PLANNING.md §6 gains |
-| 4 | `rad` reads untrusted input — LLM responses, MCP JSON-RPC, skill frontmatter. Does it get fuzz targets, and for which crates? | Phase 75, when it reaches Rule 3's indexing and slicing |
-| 5 | Which stage moves the main loop? §3.6.7 says the kernel's scheduler loop "is `main`" and §3.6.4 draws a flow where `ui-repl` suspends in `term-read-line` while other modules run. Neither exists: `process_event_loop` is the host's, `async_support` is off, and `llm.next` can block ~15 s, so it cannot be pumped from the event-loop thread (AWU 979). No row in §9.3 lands any of it, yet stage 9 is accepted on "the Core that remains is the kernel", and §8 does not record the gap | **[ADR-0009](docs/adr/0009-stage-9-is-accepted-on-what-the-host-keeps.md).** Stage 9's criterion is restated to what the host keeps; the loop moving has no stage, and `ARCHITECTURE-NEXT.md` §8 records the gap |
+| 4 | `rad` reads untrusted input — LLM responses, MCP JSON-RPC, skill frontmatter. Does it get fuzz targets, and for which crates? | **[ADR-0012](docs/adr/0012-the-rewrites-harness-is-brodos-cut-to-rad.md).** A fuzz target for each of the provider's stream, the history file, skill frontmatter and the configuration; `fuzz/` in Phase 78, the targets in Phase 79 |
+| 5 | Which stage moves the main loop? §3.6.7 says the kernel's scheduler loop "is `main`" and §3.6.4 draws a flow where `ui-repl` suspends in `term-read-line` while other modules run. Neither exists: `process_event_loop` is the host's, `async_support` is off, and `llm.next` can block ~15 s, so it cannot be pumped from the event-loop thread (AWU 979). No row in §9.3 lands any of it, yet stage 9 is accepted on "the Core that remains is the kernel", and §8 does not record the gap | **Superseded by [ADR-0011](docs/adr/0011-rad-is-rewritten-as-one-binary.md)**, which deletes what it asks about. Before: **[ADR-0009](docs/adr/0009-stage-9-is-accepted-on-what-the-host-keeps.md).** Stage 9's criterion is restated to what the host keeps; the loop moving has no stage, and `ARCHITECTURE-NEXT.md` §8 records the gap |
 
 No spike has been run. A spike is a throwaway prototype, run only when the human
 asks for one.
 
 ## 4. Administrative items still open
+
+**Superseded by [ADR-0011](docs/adr/0011-rad-is-rewritten-as-one-binary.md),
+2026-12-12.** Every item below concerns code the rewrite deletes — the
+extension world, the kernel, the permission gate, the snapshot path, the old
+dependencies and lint sites, and the pass merging the two architecture
+documents — and is kept until Phase 79 deletes its subject. What carries into
+the new code does so as a rule held from its first line (Phase 78), not as a
+site to fix. Two things stay open beyond that: the `~/.rad/config.json` cleanup,
+restated below, and the two measurements about `docs/plans-archive.md` at the
+end, which describe the archive and not the code.
 
 **Carried forward from the migration, none of it blocking:**
 
@@ -238,8 +292,8 @@ asks for one.
   rule, left alone deliberately.
 - **`set_node_semantic_references`** (`models/src/dag.rs`) has no production
   caller; `tests/repo_map_tests.rs` alone keeps it alive.
-- **Config-file cleanup stays deferred** until the migration finishes, with the
-  exception already taken: `~/.rad/config.json` was brought current in AWU 976
+- **Config-file cleanup stays deferred** until Phase 79 closes, when the new
+  configuration replaces the file, with the exception already taken: `~/.rad/config.json` was brought current in AWU 976
   and 987 because it had stopped booting.
 
 **Found while bringing the four crates up to `clippy::pedantic` (AWU 993–994).**

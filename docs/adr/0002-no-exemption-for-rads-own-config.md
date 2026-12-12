@@ -1,6 +1,6 @@
 # ADR-0002: `rad`'s own configuration directory has no exemption in the permission gate
 
-- **Status**: Accepted
+- **Status**: Superseded by ADR-0011
 - **Date**: 2026-10-19
 
 ## Context

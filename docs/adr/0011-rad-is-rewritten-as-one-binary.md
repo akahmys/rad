@@ -1,0 +1,120 @@
+# ADR-0011: `rad` is rewritten as one binary, without WebAssembly or a kernel
+
+- **Status**: Amended
+- **Date**: 2026-12-12
+
+## Context
+
+`rad`'s defining design was that every policy — prompting, tool selection,
+safety and context management — ran in sandboxed WebAssembly, behind a host
+that held mechanism only. The extensions, the WIT worlds, the microkernel that
+was replacing them (`ARCHITECTURE-NEXT.md`) and the permission mask all
+existed so that policy could be swapped and contained.
+
+ADR-0010 (2026-12-12) left the decisions to the model, after Freehand
+(arXiv:2612.02442), and kept that structure. Reconsidered without the codebase,
+the structure has nothing left to hold: no prompt rules, no tool selection, no
+safety policy and no context policy remain to be swapped or contained. What a
+harness still has to do is supply the model's means and measures.
+
+Measured on 2026-12-12 with `wc -l` over the `.rs` files: about 28,400 lines —
+`src/` 12,127, `modules/` 5,067, `ext/` 2,276, `crates/` and `models/` 1,439,
+`tests/` 7,431. About 2,000 lines are useful as material: process-group
+supervision (`src/sys.rs`, `src/process*`), the terminal's abort handling,
+`modules/llm-openai`'s stream parsing and `modules/skills`' frontmatter
+parsing. All of it is written against the WebAssembly RPC surface.
+
+## Decision
+
+ADR-0010's decisions carry over unchanged: frontier models are the target, the
+policy it lists is discarded, and no comparison with the current policy is
+run. What this record replaces is its list of what is kept.
+
+`rad` is rewritten as one Rust binary in this repository. The old code is
+deleted; the rules, the gate, the hooks, the records and the history stay.
+
+The binary holds six parts:
+
+1. **Providers**: OpenAI, Anthropic and any OpenAI-compatible endpoint,
+   streaming, with the usage each response reports.
+2. **`bash`**, the model's one tool. The model sets each command's timeout and
+   may detach it; a detached job writes its output to a file whose path the
+   model is given. Each command runs in its own process group, killed when
+   `rad` exits.
+3. **The history**, a JSONL file under `.rad/sessions/<id>/` that the model
+   edits with `bash` and the loop rereads each turn. When it no longer fits the
+   model's window, it is summarised; that is the one fallback.
+4. **The meter**, appended after every turn: context size against the window,
+   tokens with the cached share, cost from a price table whose defaults the binary holds and the
+   configuration overrides, and
+   elapsed time.
+5. **Undo**: each turn commits the working tree to a separate `GIT_DIR`, so a
+   turn can be undone without touching the user's own history. Nothing outside
+   the working tree is undone.
+6. **The interface**: a terminal UI with interrupt, undo, resume and model
+   switching, and a headless `-p` mode.
+
+The prompt describes the environment and states no rules. `AGENTS.md` and
+project skills load only from folders the user has trusted. There is no sandbox
+and no approval prompt. There is no MCP in the first version.
+
+Rejected:
+
+- **Migrating in place**, the course ADR-0010 kept. It ends with the kernel
+  deleted either way, after the work of moving everything into it first.
+- **A new repository.** It would keep none of the rules, the gate or the
+  records, which outlive the code.
+- **Keeping WebAssembly for extension.** The model extends itself with
+  scripts, and skills and `AGENTS.md` are files.
+
+## Consequences
+
+- On acceptance, ADR-0002 (the permission gate), ADR-0007 (snapshots by named
+  path), ADR-0009 (stage 9) and ADR-0010 are marked `Superseded by ADR-0011`.
+  ADR-0001, 0003, 0004, 0005, 0006 and 0008 stand.
+- `ROADMAP.md`'s Phases 71, 72 and 77 lose their subject and are replaced by
+  the rewrite's milestone. Phase 75's site counts are counts of deleted code;
+  its rules still apply, and are held from the new code's first line instead of
+  fixed afterwards. Phase 73, Windows support, stays.
+- `ARCHITECTURE.md`, `ARCHITECTURE-NEXT.md`, `CONFIG.md`, `EXTENSIONS.md` and
+  `README.md` are rewritten. `ARCHITECTURE-NEXT.md` is deleted rather than
+  merged, and the document check's exemption for it goes with it.
+- `rad` does not work between the old code's deletion and the new loop's first
+  turn.
+- MCP and every other tool reach the model only as commands it can run.
+
+## Amendment, 2026-12-12
+
+**Undo of the working tree was dropped.** Reviewing the design the same day
+found that a separate `GIT_DIR` committed each turn had to follow the ignore
+rules or repeat what Phase 76 measured — snapshots that had taken the volume
+from 358 Gi free to 289 Gi — and that the history, under the git-ignored
+`.rad/`, would not be undone with the files. It also found no rule for a history
+file the model had made unreadable.
+
+The human decided:
+
+- **There is no undo of files.** Git is the user's and the model's means of
+  going back; work outside a repository, or not committed, cannot be restored by
+  `rad`. Part 5 of the decision above is withdrawn, and the interface has no
+  undo.
+- **The history is copied after every turn**, under its session's directory.
+  A copy is what the interface's rewind restores: the conversation goes back,
+  the files do not.
+- **A history file that no longer reads is replaced by the last copy**, and
+  both the model and the user are told what failed to read and which turn it
+  was restored to.
+
+- **`bash` gets the whole environment, `rad`'s own provider keys included**,
+  as Freehand's does. Removing them was rejected: with no sandbox the model
+  reads whatever the user can, other credentials share the environment, a key
+  kept in a file is one `cat` away, and the model could no longer run `rad -p`
+  itself. `SECURITY.md` names the threat instead — content the model reads
+  directing it to send credentials away — and the container as the defence.
+
+- **Windows is supported through WSL2**, where `rad` is the Linux build and
+  `bash` and process groups are Linux's. A native Windows build is not
+  planned; Phase 73 is restated to this.
+
+The harness rereads the history before it appends a command's result, since the
+command may itself have edited the file.

@@ -1,6 +1,6 @@
 # ADR-0007: A snapshot copies what the turn names
 
-- **Status**: Accepted
+- **Status**: Superseded by ADR-0011
 - **Date**: 2026-10-20
 
 ## Context
