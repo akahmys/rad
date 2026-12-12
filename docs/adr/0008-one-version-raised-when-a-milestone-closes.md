@@ -153,3 +153,12 @@ release may be cut between milestones, as brodo's ADR-0040 allows.
 
 `TESTING.md`'s V rows are restated to this in Phase 78, with their checks, as
 the rest of the rules are (ADR-0012). Until then they stand as written.
+
+## Amendment, 2026-12-12 (second)
+
+**The history file turned out not to be `rad`'s format.** ADR-0013's amendment
+took Freehand's four layers, in which the model's editable context is in the
+provider's own format, which `rad` cannot promise. What a version promises
+about the history, and what the format version above versions, is instead the
+session directory's layout and the journal's schema. The transcript promises
+nothing beyond being what is sent next.

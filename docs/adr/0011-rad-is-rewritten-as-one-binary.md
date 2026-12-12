@@ -118,3 +118,14 @@ The human decided:
 
 The harness rereads the history before it appends a command's result, since the
 command may itself have edited the file.
+
+## Amendment, 2026-12-12 (second)
+
+[ADR-0013](0013-where-freehand-has-decided-rad-follows.md) made Freehand the
+reference where it has decided. Against it, this record's design changes in
+five places: undo of files returns, as Freehand does it; MCP returns, through
+`bash`; sessions live under `~/.rad/`; there is no project configuration; and
+the interface gains Freehand's web, desktop and ACP fronts after the terminal.
+The first amendment's whole environment and WSL2 stand. Its history copies and
+recovery are replaced by Freehand's last-good copy, journal and trace, and
+rewind becomes a fork (ADR-0013's amendment).

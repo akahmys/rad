@@ -44,3 +44,4 @@ A record is `Proposed` until the human accepts it.
 | [0010](0010-the-decisions-are-left-to-the-model.md) | The decisions are left to the model | Superseded by ADR-0011 |
 | [0011](0011-rad-is-rewritten-as-one-binary.md) | `rad` is rewritten as one binary, without WebAssembly or a kernel | Amended |
 | [0012](0012-the-rewrites-harness-is-brodos-cut-to-rad.md) | The rewrite's harness is brodo's, cut to what `rad` is | Accepted |
+| [0013](0013-where-freehand-has-decided-rad-follows.md) | Where Freehand has decided, `rad` follows | Amended |

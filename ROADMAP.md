@@ -17,14 +17,22 @@ not a log; history is in git.
   after Freehand, and the harness comes first, taken from brodo. ADR-0002,
   0007, 0009 and 0010 are superseded. Phases 71, 72, 75 and 77 in §2 are
   superseded and kept until the rewrite deletes their subject.
+- **Accepted**: [ADR-0013](docs/adr/0013-where-freehand-has-decided-rad-follows.md),
+  2026-12-12 — where Freehand has decided, `rad` follows, and a departure
+  needs a record. Undo of files returns, as Freehand does it; MCP through
+  `bash`; sessions under `~/.rad/`; no project configuration; Freehand's
+  hooks, caps, reminder, forking and export in Phase 79, its web, desktop and
+  ACP fronts in Phase 80. Amended: the history is Freehand's four layers
+  (transcript, last-good copy, journal, trace), rewind is a fork, the prompt
+  is Freehand's, and memory across sessions is files the model writes itself.
 - **Amended**: [ADR-0011](docs/adr/0011-rad-is-rewritten-as-one-binary.md),
-  2026-12-12 — no undo of files; the history is copied after every turn, the
-  copy is what rewind restores and what replaces a history that no longer
-  reads; `bash` gets the whole environment, provider keys included, and
+  2026-12-12 — undo of files dropped, then restored by ADR-0013; history
+  copies, then replaced by ADR-0013's amendment; `bash` gets the whole environment, provider keys included, and
   `SECURITY.md` names the threat; Windows is WSL2 only, and Phase 73 says so.
 - **Amended**: [ADR-0008](docs/adr/0008-one-version-raised-when-a-milestone-closes.md),
   2026-12-12 — what a version promises, a format version for the history file,
-  `CHANGELOG.md` in place of §5, no version for a milestone that changes
+  `CHANGELOG.md` in place of §5 — the history's promise being the session
+  layout and the journal, not the transcript — no version for a milestone that changes
   nothing a user gets, and none at all until Phase 79 closes as 0.11.0. Open: how a release is distributed, and releases between
   milestones. The V rows change in Phase 78.
 - **Measured**: the 16 commits ahead of `origin/main` (2026-12-12), scanned
@@ -85,9 +93,17 @@ starts (PLANNING.md §1).
 78. Its close sets 0.11.0, the first version since 0.10.0 (ADR-0008,
 2026-12-12 amendment).
 
-- [ ] Providers, `bash`, the history file with a copy after every turn, the
-      meter, and the interface with rewind, each with a scripted-provider test
-- [ ] The history file's format version, and a fuzz target for each untrusted
+- [ ] Providers, `bash` with a default timeout, the history as Freehand's four
+      layers — the editable transcript, its last-good copy, the append-only
+      journal and the trace outside the model's directories — the meter,
+      Freehand's prompt, and the terminal interface with rewind by fork, each
+      with a scripted-provider test. Freehand's `runtime/agent.py` is read in
+      full first: only its first 39,903 characters were read on 2026-12-12
+- [ ] As Freehand has them (ADR-0013): undo of files by snapshots under
+      `~/.rad/`, sessions under `~/.rad/`, no project configuration, `rad mcp`
+      reached through `bash`, the environment policy, hooks, turn and cost
+      caps, the reminder, forking and export
+- [ ] The format version of the session's layout and the journal, and a fuzz target for each untrusted
       input: the provider's stream, the history file, skill frontmatter, the
       configuration
 - [ ] The old code deleted: `src/`, `modules/`, `ext/`, `crates/`, `models/`,
@@ -96,7 +112,13 @@ starts (PLANNING.md §1).
       rewritten, `ARCHITECTURE-NEXT.md` deleted
 - [ ] Retrospective and refactoring (PLANNING.md §7)
 - [ ] **Accepted when** nothing ADR-0011 deletes is left and its six parts are
-      there, but undo, which its 2026-12-12 amendment withdrew
+      there, with ADR-0013's changes
+
+### Phase 80 — Freehand's other interfaces
+
+[ADR-0013](docs/adr/0013-where-freehand-has-decided-rad-follows.md): the web
+interface, the desktop app and an ACP server, as Freehand has them. After Phase
+79; written out when it starts.
 
 ### Phase 71 — Microkernel Migration: extensions to modules
 
