@@ -289,3 +289,27 @@ when no test passed was left out, since `rad` has none until Phase 79 and
 Shown to fire: a planted test growing by 64 MiB at a time was killed at 2178
 MiB and failed the gate, its only failure. `selftest.py` gained brodo's case, a
 process past 64 MiB killed with exit 137.
+
+## Amendment, 2026-12-13: mutation testing
+
+AWU 1020 added TESTING.md T11 and `mutants.py`. **The human chose on
+2026-12-13 to take brodo's run cut to its core**: the run behind
+`rss_guard.py` at 1 GiB, two jobs, opt-level 1 and a timeout twice the
+unmutated suite's; the patient run of timeouts under 1800 s; the verdict on a
+missed mutant, a timeout before any test failed, a baseline failed or built
+otherwise, a run unguarded and a mutant listed but not reported; and the gate's
+check that `.cargo/mutants.toml` holds only exclusions, each with its reason
+and matching a mutant. Not taken: brodo's kinds of exclusion and the promise
+each names (its ADR-0043), which rest on public items and documents `rad` does
+not have, and its sharded reports (its ADR-0034), for a workflow `rad` does not
+have. The report goes under `target/mutants/`, not brodo's `out/`, so that no
+ignore rule is added. A list of no mutant fails before the run starts: the run
+fails today, on the empty crate, and the gate's check passes with no mutant.
+The gate needs `cargo-mutants`, and CI installs it.
+
+Shown to fire: a planted `double` whose one test checked nothing left its four
+mutants missed and failed the run; with the test checking `double(3)`, all four
+were caught and it passed, each binary in the guard's log. An exclusion with a
+reason that matched a mutant passed the check, and one with no reason, and one
+matching nothing, each failed it. `selftest.py` gained the first, and failed
+it when the check was made to pass everything.

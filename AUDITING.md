@@ -6,7 +6,7 @@
 One script runs everything, the tests last:
 [`scripts/audit/verify_compliance.sh`](scripts/audit/verify_compliance.sh). It
 must end `=== AUDIT PASSED ===`. **Read its last line, not its first.** It needs
-`cargo`, `cargo-deny`, `betterleaks`, `python3` and `git`, and stops if one is
+`cargo`, `cargo-deny`, `cargo-mutants`, `betterleaks`, `python3` and `git`, and stops if one is
 missing.
 
 It unsets `RUSTFLAGS`, `CARGO_ENCODED_RUSTFLAGS`, `CLIPPY_CONF_DIR` and
@@ -42,6 +42,7 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 | `cargo doc --no-deps -D warnings` | 10 |
 | `betterleaks` over the tree and the history, the personal rules, [`paths.py`](scripts/audit/paths.py) | 14 |
 | [`source.py`](scripts/audit/source.py) `--ignores`: a test switched off names what it needs | T3 |
+| [`mutants.py`](scripts/audit/mutants.py): `.cargo/mutants.toml` holds exclusions only, each with its reason and matching a mutant | T11 |
 | [`selftest.py`](scripts/audit/selftest.py): each script above and each hook's check, on a copy of the tree as it is and with the defect it exists to find | TESTING.md T4 |
 | [`tests.py`](scripts/audit/tests.py): every test the gate runs is in its member's `test-list.txt`, and every listed test exists; a failure ends the gate before the tests run | TESTING.md T2 |
 | `cargo test --workspace --no-fail-fast`, each test binary behind [`rss_guard.py`](scripts/audit/rss_guard.py) under `TEST_GUARD_MIB` and `TEST_GUARD_CPU_SECONDS`, failing if the guard logged no binary | TESTING.md section 4 |

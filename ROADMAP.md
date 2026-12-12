@@ -78,7 +78,11 @@ not a log; history is in git.
 - **Done**: AWU 1019 — the gate's test binaries run behind `rss_guard.py`,
   killed past 2048 MiB or 1800 CPU seconds (ADR-0012's tenth amendment). 25
   selftest cases.
-- **Next**: AWU 1020, `mutants.py` (T11).
+- **Done**: AWU 1020 — TESTING.md T11 and `mutants.py`, brodo's run cut to its
+  core, the human's choice; the gate checks `.cargo/mutants.toml` (ADR-0012's
+  eleventh amendment). 26 selftest cases. `mutants.py --run` fails on the
+  empty crate, a list of no mutant, until Phase 79 writes code.
+- **Next**: AWU 1021, `fuzz/` and its check (T7), and T15's scratch directory.
 - **Unresolved problems**: how a release is distributed, open in ADR-0008's
   2026-12-12 amendment and needed before 0.11.0. The known flake in §4
   concerns code Phase 79 deletes.
@@ -142,8 +146,9 @@ delete the old code first, so that no rule needs an exemption for it.
 - [x] AWU 1019: `rss_guard.py`, and the gate's tests run under it. **DoD**: a
       planted test that allocates past the limit is killed and fails the gate.
       **Result**: killed at 2178 MiB of 2048, the gate's one failure
-- [ ] AWU 1020: `mutants.py` (T11). **DoD**: a planted function no test checks
-      leaves a missed mutant, which fails the run
+- [x] AWU 1020: `mutants.py` (T11). **DoD**: a planted function no test checks
+      leaves a missed mutant, which fails the run. **Result**: four mutants
+      missed and the run failed; with a checking test, all caught and it passed
 - [ ] AWU 1021: `fuzz/` outside the workspace and its check (T7), and the
       scratch-directory rule (T15). **DoD**: a crate listed in
       `UNTRUSTED_INPUT` without a target, and a test naming

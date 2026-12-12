@@ -40,6 +40,11 @@ jobs:
         shell: bash
         run: cargo install cargo-deny --locked
 
+      - name: Install cargo-mutants
+        # The gate checks .cargo/mutants.toml against the mutants it lists.
+        shell: bash
+        run: cargo install cargo-mutants --locked
+
       - name: Install betterleaks
         env:
           BETTERLEAKS_VERSION: 1.7.3

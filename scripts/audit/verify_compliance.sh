@@ -14,7 +14,7 @@ unset RUSTFLAGS CARGO_ENCODED_RUSTFLAGS CLIPPY_CONF_DIR RUSTDOCFLAGS
 ERROR=0
 fail() { echo "  FAIL: $*"; ERROR=1; }
 
-for tool in cargo cargo-deny betterleaks python3 git; do
+for tool in cargo cargo-deny cargo-mutants betterleaks python3 git; do
     command -v "$tool" >/dev/null 2>&1 || { echo "missing tool: $tool"; exit 1; }
 done
 
@@ -144,6 +144,9 @@ fi
 
 echo "[T3] No test switched off without naming what it needs..."
 python3 scripts/audit/source.py --ignores || ERROR=1
+
+echo "[T11] The mutation run's exclusions: each with its reason, each matching a mutant..."
+python3 scripts/audit/mutants.py || ERROR=1
 
 echo "[Selftest] Each script's check passes the tree and fails a planted defect..."
 python3 scripts/audit/selftest.py || ERROR=1
