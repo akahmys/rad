@@ -33,7 +33,14 @@ not a log; history is in git.
   test writes under `<target>/tmp/<crate>/<test>`, `<target>` found from the
   test binary; `src/scratch.rs` and its first test (ADR-0012's sixteenth
   amendment).
-- **Next**: AWU 1024, then 1025 and 1026 in §2.
+- **Done**: AWU 1024 — `rad` is a library and the binary that runs it, the
+  human's choice; the transcript is JSON in the provider's format with
+  `serde_json`, the human's approval (Rule 20); the Responses format, the
+  provider's type, the loop and the scripted fake provider, 8 tests. `tests.py`
+  failed on the first `src/lib.rs`, a name shadowed in the path never run
+  before, and was fixed (ADR-0011's 2026-12-13 amendment). The crate does
+  not yet list itself in `UNTRUSTED_INPUT`; its fuzz target is Phase 79's.
+- **Next**: AWU 1025, then 1026 in §2.
 - **Unresolved problems**: how a release is distributed, open in ADR-0008's
   2026-12-12 amendment and needed before 0.11.0. Whether `PLANNING.md`'s
   procedural rules are cut to what a check holds or the human decides
@@ -152,9 +159,11 @@ these near completion (PLANNING.md §1).
       inside the helper's directory, and T15's check passes. **Result**:
       `tests::scratch_dir_is_the_tests_own` passes, and failed with the
       directory one level too low, shared, or without the crate's name
-- [ ] AWU 1024: the provider's type, the scripted fake provider, and a loop
+- [x] AWU 1024: the provider's type, the scripted fake provider, and a loop
       that runs one turn with no tool. **DoD**: an end-to-end test on the fake
-      passes, and fails when one character of its script changes
+      passes, and fails when one character of its script changes. **Result**:
+      `turn::tests::a_reply_without_a_tool_call_ends_the_turn` passes, and
+      failed with the reply's text or a message's id changed in its script
 - [ ] AWU 1025: `bash` as Freehand's (ADR-0013's 2026-12-13 amendment): a
       default timeout of 120 s, each command in a session of its own, killed
       with its process group on a timeout or an interrupt, its output in a

@@ -66,8 +66,8 @@ def actual() -> dict[Path, list[str]]:
     for crate, kind, target, exe in executables():
         listed = subprocess.run([exe, "--list", "--format", "terse"], capture_output=True,
                                 text=True, check=True).stdout
-        names = [l[: -len(": test")] for l in listed.splitlines() if l.endswith(": test")]
-        lists.setdefault(crate, []).extend(f"{kind} {target} {n}" for n in names)
+        tests = [l[: -len(": test")] for l in listed.splitlines() if l.endswith(": test")]
+        lists.setdefault(crate, []).extend(f"{kind} {target} {n}" for n in tests)
     for crate in lists:
         if (crate / "src" / "lib.rs").exists():
             lists[crate].extend(doctests(names[crate]))

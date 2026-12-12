@@ -1,0 +1,10 @@
+{"responses": [
+  {"status": "completed",
+   "output": [
+     {"type": "function_call", "id": "fc_1", "call_id": "call_1", "name": "python",
+      "arguments": "{\"code\": \"1\"}", "status": "completed"}]},
+  {"status": "completed",
+   "output": [
+     {"type": "message", "id": "msg_2", "role": "assistant",
+      "content": [{"type": "output_text", "text": "No python here."}]}]}
+]}

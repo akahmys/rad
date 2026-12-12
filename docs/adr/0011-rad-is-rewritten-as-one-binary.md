@@ -130,9 +130,37 @@ The first amendment's whole environment and WSL2 stand. Its history copies and
 recovery are replaced by Freehand's last-good copy, journal and trace, and
 rewind becomes a fork (ADR-0013's amendment).
 
-## Amendment, 2026-12-13
+## Amendment, 2026-12-13: detaching
 
 Part 2's detaching of a job and killing of every command at exit were
 replaced by Freehand's way, in which neither happens: see
 [ADR-0013](0013-where-freehand-has-decided-rad-follows.md)'s 2026-12-13
 amendment.
+
+
+## Amendment, 2026-12-13: a library and its binary, and the first dependency
+
+AWU 1024 began the code. Code that only tests use is dead in the binary's
+build, which `-D warnings` fails and Rule 19 lets no `#[expect]` excuse. The
+human chose that the package hold a library, `src/lib.rs`, with what is built
+as its public items, and the binary that runs it: one binary is still what is
+shipped. The human approved `serde_json` as the first external dependency
+(CODING.md Rule 20), declared in `[workspace.dependencies]`; its tree is
+`itoa`, `memchr`, `serde_core` and `zmij`, and `cargo deny check` passed.
+Rule 20's enforcer cell lost its count of the deleted code's dependencies.
+
+The transcript is a list of JSON items in the provider's own format, the
+human's choice, as Freehand keeps it (ADR-0013): `responses` is the first
+format, after Freehand's `Responses` provider; `provider` is the trait a
+service implements; `turn` is the loop, which answers a tool it does not have
+`unknown tool <name>` as Freehand does, and stops at `max_calls`. The tests
+run it against `src/fake.rs`, the scripted fake provider ADR-0012 names,
+included by `#[path]` as the scratch helper is.
+
+Shown: the end-to-end test failed with its script's reply text changed by one
+character and with a message's id changed; the others failed with the
+reasoning filter inverted, the unknown tool's text changed, and the loop
+never ending on a reply. `tests.py` failed on the first `src/lib.rs`: its
+member names were shadowed by a test list in the one path a library takes,
+never run before; renaming the inner variable fixed it, and the scratch test's
+line moved from `bin rad` to `lib rad`.
