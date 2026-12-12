@@ -144,6 +144,14 @@ python3 scripts/audit/source.py --ignores || ERROR=1
 echo "[Selftest] Each script's check passes the tree and fails a planted defect..."
 python3 scripts/audit/selftest.py || ERROR=1
 
+# The list is held before the tests run, and its failure ends the gate there,
+# as brodo's does: the tests are not run against a list that is not theirs.
+echo "[T2] Every test is in its member's test-list.txt, and every listed test exists..."
+if ! python3 scripts/audit/tests.py; then
+    echo "  The tests are not run until the list is mended: python3 scripts/audit/tests.py --update"
+    echo "=== AUDIT FAILED ==="; exit 1
+fi
+
 echo "[Gate] cargo test --workspace..."
 if out=$(cargo test --workspace --no-fail-fast --quiet 2>&1); then
     echo "  PASS ($(grep -oE 'test result: ok\. [0-9]+ passed' <<<"$out" \

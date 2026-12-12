@@ -175,3 +175,27 @@ Phase 78 brings.
 everything, and the selftest failed on every case of the one broken. A first
 try at the guard failed for the wrong reason, a syntax error from the line that
 broke it, and was redone.
+
+## Amendment, 2026-12-13: the test list
+
+AWU 1012 took brodo's `tests.py` and the `commit-msg` rule beside it
+(brodo's ADR-0022), so that TESTING.md T2 is held for a deleted or renamed
+test. Each member keeps `test-list.txt` beside its `Cargo.toml`, one line per
+test as its executable lists it; `tests.py` fails the gate when the list and
+the tests differ either way, and a commit removing a line names a record and
+stages one. The step runs before the tests, and its failure ends the gate
+there, as brodo's does since its amendment of 2026-12-10.
+
+Differences from brodo's: the executables are built on `cargo test`'s default
+targets, as the gate's test step runs them, not with `--all-features --lib
+--bins --tests --examples`, since naming `--lib` fails on a package with no
+library; the members are read from `cargo metadata`, not a `crates/*` glob;
+and a member with no list fails rather than being held to an empty one.
+
+Shown to fire: with one planted test listed the T2 step passed, and with the
+test deleted the gate failed there and ran no test. In a scratch clone the
+hook let through a line added, refused a line removed with no record, and let
+it through with one; `selftest.py` gained that refusal as its 18th case, and
+failed it when the hook's new check was made to do nothing. The case for an
+undeclared `tests.rs` moved to `src/selftest/tests.rs`, since a declared
+`src/tests.rs` made it pass.

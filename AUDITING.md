@@ -43,6 +43,7 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 | `betterleaks` over the tree and the history, the personal rules, [`paths.py`](scripts/audit/paths.py) | 14 |
 | [`source.py`](scripts/audit/source.py) `--ignores`: a test switched off names what it needs | T3 |
 | [`selftest.py`](scripts/audit/selftest.py): each script above and each hook's check, on a copy of the tree as it is and with the defect it exists to find | TESTING.md T4 |
+| [`tests.py`](scripts/audit/tests.py): every test the gate runs is in its member's `test-list.txt`, and every listed test exists; a failure ends the gate before the tests run | TESTING.md T2 |
 | `cargo test --workspace --no-fail-fast` | TESTING.md section 4 |
 
 **What is not in it**, each with its reason and its entry in `ROADMAP.md`
@@ -70,7 +71,7 @@ the unit that added it.
 | Where | Reads |
 | :--- | :--- |
 | [`scripts/hooks/pre-commit`](scripts/hooks/pre-commit) | the staged change; also runs `paths.py` |
-| [`scripts/hooks/commit-msg`](scripts/hooks/commit-msg) | the commit message, which `pre-commit` never sees; `commit_msg_check.py` also requires English and a record for a rule change |
+| [`scripts/hooks/commit-msg`](scripts/hooks/commit-msg) | the commit message, which `pre-commit` never sees; `commit_msg_check.py` also requires English, and a record for a rule change or a line removed from a `test-list.txt` |
 | the gate | every tracked file, and the whole history; with the personal rules also every commit message and author |
 
 The gate scans **tracked** files rather than the working tree. Rule 14 is about

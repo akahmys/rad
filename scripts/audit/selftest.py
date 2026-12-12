@@ -8,7 +8,8 @@ and one it must block. A check that passes a case it should fail, or fails one i
 pass, fails this, so that a check broken into passing everything is found in every gate.
 Adapted from brodo's.
 
-Not tried here: `project.py`, settings the rest read; `verify_compliance.sh`, whose
+Not tried here: `project.py`, settings the rest read; `tests.py`, whose cases need the
+workspace built again in the copy; `verify_compliance.sh`, whose
 steps that call no script here were each shown to fail when written (ADR-0012's
 amendments); the commit hooks' betterleaks calls, likewise.
 """
@@ -25,6 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 COPY = ROOT / "target" / "selftest"
 PY = sys.executable
 MAIN = "src/main.rs"
+LIST = "test-list.txt"
 MESSAGE = "target/selftest-message"  # git-ignored, so the tree stays clean
 
 
@@ -52,7 +54,8 @@ def make_copy() -> None:
 
 
 def reset() -> None:
-    git("reset", "-q", "--hard")
+    """Back to the copy's first commit, which a case may have committed past."""
+    git("reset", "-q", "--hard", git("rev-list", "--max-parents=0", "HEAD").strip())
     git("clean", "-fdq", "-e", "target")
 
 
@@ -78,6 +81,19 @@ def stage(path: str, text: str) -> Callable[[], None]:
     def edit() -> None:
         append(path, text)()
         git("add", path)
+    return edit
+
+
+def unlist(line: str) -> Callable[[], None]:
+    """A test listed and committed, then its line taken out of the list and staged."""
+    def edit() -> None:
+        original = (COPY / LIST).read_text()
+        append(LIST, line)()
+        git("add", LIST)
+        git("-c", "user.name=selftest", "-c", "user.email=selftest@invalid",
+            "commit", "-q", "--no-verify", "-m", "selftest: list a test")
+        (COPY / LIST).write_text(original)
+        git("add", LIST)
     return edit
 
 
@@ -122,7 +138,7 @@ CASES: list[Case] = [
     ("source.py: a test module inline in a production file",
      SOURCE, None, None, append(MAIN, "\n#[cfg(test)]\nmod tests {}\n"), 1),
     ("source.py: a tests.rs no module declares",
-     SOURCE, None, None, append("src/tests.rs", "fn selftest() {}\n"), 1),
+     SOURCE, None, None, append("src/selftest/tests.rs", "fn selftest() {}\n"), 1),
     ("source.py --errors: a String as an error outside an application",
      [*SOURCE, "--errors"], None, None,
      lambda: (NOT_AN_APPLICATION(),
@@ -144,6 +160,9 @@ CASES: list[Case] = [
     ("commit_msg_check.py: a rule changed with no record",
      [PY, "scripts/hooks/commit_msg_check.py", MESSAGE], None, None,
      stage("CODING.md", "\nselftest\n"), 1),
+    ("commit_msg_check.py: a test removed from test-list.txt with no record",
+     [PY, "scripts/hooks/commit_msg_check.py", MESSAGE], None, None,
+     unlist("bin rad tests::selftest\n"), 1),
     ("commit_msg_check.py: a message not in English",
      [PY, "scripts/hooks/commit_msg_check.py", MESSAGE], None, None,
      message("規則を変える\n"), 1),

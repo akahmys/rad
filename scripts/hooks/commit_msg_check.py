@@ -7,6 +7,8 @@
 2. A change to a rule carries its record (AGENTS.md, "Changing the rules"): when
    a staged file states or enforces a rule, the message names a record and a
    record is staged too.
+3. A test deleted or renamed carries its record (TESTING.md T2): when a line
+   leaves a `test-list.txt`, the same is required.
 
 What it cannot check is whether the human approved the change. Nothing can.
 """
@@ -26,6 +28,9 @@ RULE_FILES = re.compile(
     r"|^scripts/(audit|hooks)/"
     r"|^\.claude/settings\.json$"
 )
+TEST_LIST = re.compile(r"(^|/)test-list\.txt$")
+# A line removed in a diff, not the `---` header naming the old file.
+REMOVED = re.compile(r"^-(?!--)", re.MULTILINE)
 # A lint level in a manifest is a rule too, wherever the manifest sits.
 LINT_LEVEL = re.compile(r'^[+-]\s*[\w:]+\s*=\s*"(allow|warn|deny|forbid)"', re.MULTILINE)
 
@@ -54,6 +59,9 @@ def main() -> int:
     for manifest in (f for f in staged if f.endswith("Cargo.toml")):
         if LINT_LEVEL.search(git("diff", "--cached", "-U0", "--", manifest)):
             rules.append(f"{manifest} (a lint level)")
+    lists = [f for f in staged if TEST_LIST.search(f)]
+    if lists and REMOVED.search(git("diff", "--cached", "-U0", "--", *lists)):
+        rules.append("a test removed from a test-list.txt (TESTING.md T2)")
     if not rules:
         return 0
 
