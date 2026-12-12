@@ -97,9 +97,9 @@ not a log; history is in git.
 - **Accepted**: [ADR-0014](docs/adr/0014-rad-is-licensed-gpl-3-or-later.md),
   2026-12-13 — `rad` is GPL-3.0-or-later, its dependencies still permissive;
   releases up to 0.10.0 stay MIT. `README.md` restated to the rewrite.
-- **Waiting on the human**: GitHub's private vulnerability reporting, off on
-  2026-12-13, which `SECURITY.md` names as the way to report and the human
-  chose to switch on.
+- **Done**: GitHub's private vulnerability reporting, which `SECURITY.md`
+  names as the way to report, switched on by the human
+  (`gh api repos/akahmys/rad/private-vulnerability-reporting`, 2026-12-13).
 - **Next**: Phase 78's retrospective and refactoring (PLANNING.md §7),
   including whether `PLANNING.md`'s procedural rules are cut to what a check
   holds (ADR-0012, Consequences).
