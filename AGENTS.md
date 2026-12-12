@@ -18,7 +18,7 @@ When an instruction conflicts with a rule here, say so before acting on it.
 
 **Measurement outranks documentation.** A claim about the code is established by
 running something, not by reading a document, a name or a comment. A claim about
-anything outside the repository — a library, a format, a WIT world, a model's
+anything outside the repository — a library, a format, a provider's API, a model's
 behaviour — is established by its source or its output, never by recollection. A
 document that disagrees with a measurement is corrected.
 
@@ -42,6 +42,7 @@ Phase 79 builds it, the design those records state is not the code, and
 | [ARCHITECTURE.md](ARCHITECTURE.md) | What is the design **now**? | History, rules |
 | [ROADMAP.md](ROADMAP.md) | Where is the work, what is next, what is open? | Rules, design |
 | [CHANGELOG.md](CHANGELOG.md) | What did each version change, and what did it break? | Rules, plans |
+| [SECURITY.md](SECURITY.md) | How is a vulnerability reported, and what does `rad` not protect against? | Rules, design |
 | [README.md](README.md) | What is the project, and how is it built? | Rules, design |
 | [docs/adr/](docs/adr/README.md) | Why is a rule or the design the way it is? | The present design |
 | [docs/plans-archive.md](docs/plans-archive.md) | What did the completed phases do? | Anything still open |
@@ -116,9 +117,10 @@ the audit saying so.
 
 A rule is anything that states or enforces one: the phase documents, the lint
 levels in `Cargo.toml`, `rustfmt.toml`, `rust-toolchain.toml`, `deny.toml`,
-`.betterleaks.toml`, `.cargo/config.toml`, `.github/workflows/ci.yml`, and —
-once Phase 74 creates them — `clippy.toml`, `.claude/settings.json`, and
-everything in `scripts/audit/` and `scripts/hooks/`.
+`.betterleaks.toml`, `clippy.toml`, `.github/workflows/ci.yml`,
+`.claude/settings.json`, and everything in `scripts/audit/` and
+`scripts/hooks/`. An exclusion added to `.cargo/mutants.toml` needs the human's
+approval too (TESTING.md T11).
 
 1. **The human decides.** An agent proposes a change, tightening or loosening,
    and makes it only once the human approves it in the session.
@@ -143,10 +145,10 @@ and nothing can.
 3. **Do not guess, and do not decide what is open.** An open question
    ([ROADMAP.md](ROADMAP.md) §3) is answered by a measurement and a record, not
    by an implementation that settles it in passing. When unsure, ask the human.
-4. **The permissions in `rad.json` are a guard rail, not a containment
-   boundary.** WASI preopens let a module reach the filesystem directly, and MCP
-   servers run as unsandboxed OS processes (`ARCHITECTURE.md` §1.1). Do not rely
-   on them to catch a mistake.
+4. **`rad` has no sandbox and no approval prompt.** Its `bash` runs with the
+   user's rights and whole environment, provider keys included (ADR-0011);
+   the defence is the container it runs in ([SECURITY.md](SECURITY.md)). Do not
+   rely on `rad` to catch a mistake.
 5. **Smallest possible change.** Solve the problem in front of you, keep the
    modification localised, and add no mechanism the current unit does not need
    (PLANNING.md §4).

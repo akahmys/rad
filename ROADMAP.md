@@ -91,8 +91,15 @@ not a log; history is in git.
   amendments, V6 to V8 added, and `CHANGELOG.md` in place of this file's §5,
   with `workspace.py` holding its newest version to `Cargo.toml` (V3) and
   `rust-version` within a MINOR (V7) (ADR-0008's fourth amendment).
-- **Next**: AWU 1018, `SECURITY.md`, and `AGENTS.md`, `AUDITING.md` and
-  `PLANNING.md` restated to ADR-0011 to 0013.
+- **Done**: AWU 1018 — `SECURITY.md`, and `AGENTS.md` and `PLANNING.md`
+  restated to ADR-0011 to 0013; AUDITING.md's step table matches the gate's 16
+  step lines (ADR-0012's thirteenth amendment).
+- **Waiting on the human**: GitHub's private vulnerability reporting, off on
+  2026-12-13, which `SECURITY.md` names as the way to report and the human
+  chose to switch on.
+- **Next**: Phase 78's retrospective and refactoring (PLANNING.md §7),
+  including whether `PLANNING.md`'s procedural rules are cut to what a check
+  holds (ADR-0012, Consequences).
 - **Unresolved problems**: how a release is distributed, open in ADR-0008's
   2026-12-12 amendment and needed before 0.11.0. The known flake in §4
   concerns code Phase 79 deletes.
@@ -170,9 +177,11 @@ delete the old code first, so that no rule needs an exemption for it.
       `CHANGELOG.md` and `Cargo.toml` disagreeing fails the gate. **Result**:
       each ahead of the other failed `workspace.py`, as did a PATCH raising
       `rust-version`
-- [ ] AWU 1018: `SECURITY.md`, and `AGENTS.md`, `AUDITING.md` and
+- [x] AWU 1018: `SECURITY.md`, and `AGENTS.md`, `AUDITING.md` and
       `PLANNING.md` restated to ADR-0011 to 0013. **DoD**: `documents.py`
-      passes and AUDITING.md's step table matches the gate's step lines
+      passes and AUDITING.md's step table matches the gate's step lines.
+      **Result**: it passes, and the table's 16 rows are the gate's 16 steps
+      in order
 - [ ] Retrospective and refactoring (PLANNING.md §7)
 - [ ] **Accepted when** the gate passes on the empty crate and `selftest.py`
       shows every check failing on the defect it exists to find

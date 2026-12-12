@@ -337,3 +337,24 @@ target, and passed it whole; `source.py --ignores` failed on `temp_dir()` in
 `main.rs` and passed it in `src/scratch.rs`. `selftest.py` gained the first and
 the `main.rs` case, 28 in all, and failed each when its check was made to
 return nothing.
+
+## Amendment, 2026-12-13: SECURITY.md and the documents
+
+AWU 1018 wrote `SECURITY.md`, after brodo's: a report goes through GitHub's
+private vulnerability reporting, which **the human chose to switch on
+themselves**, since it was off (`gh api`, 2026-12-13); `rad` has no sandbox
+and no approval prompt; the threat is what the model reads directing it, as
+ADR-0011's amendment names it, and the defence the container; and what is in
+scope is `rad` doing less than it says.
+
+`AGENTS.md`'s principle 4, which described `rad.json`'s permissions and the
+WebAssembly host, now says that `rad` has no sandbox and points to
+`SECURITY.md`; its list of rule files lost `.cargo/config.toml`, deleted in
+AWU 1008, and Phase 74's "once created"; its table gained `CHANGELOG.md` and
+`SECURITY.md`. `PLANNING.md` lost the deleted directories, `ARCHITECTURE-NEXT.md`
+and `CONFIG.md`, and its two mentions of a WIT world. AUDITING.md's step table
+and the gate's step lines were compared, 16 and 16 in the same order.
+
+Not done here: cutting `PLANNING.md`'s procedural rules to what a check holds
+or the human decides, which this record's Consequences leave unsettled row by
+row; it is the retrospective's to propose.

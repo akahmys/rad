@@ -51,7 +51,7 @@ accepted by the human, before any of these:
 
 A spike is a throwaway prototype that answers an open question by measurement.
 It is run only when the human asks, lives outside the workspace members, and is
-never imported by `src/`, `modules/`, `crates/` or `models/`. Its deliverables
+never imported by `src/`. Its deliverables
 are a measurement report and the record built on it.
 
 ## 4. Keeping it small
@@ -94,8 +94,7 @@ question harder to answer.
 | Why a rule or the design is the way it is, and what was rejected | `docs/adr/` (ADR-0001) | `ARCHITECTURE.md`, which links to the record instead |
 | What a completed unit did, measured, and rejected along the way | Its commit message, in full — `git show <hash>` is one command | `ROADMAP.md`; a one-line index row in `docs/plans-archive.md` points at the hash |
 | A reusable verification technique | `TESTING.md` §2 | A per-unit narrative, where nobody reads it again |
-| A design decision or an invariant | `ARCHITECTURE.md` / `ARCHITECTURE-NEXT.md`, with a link to the record it rests on | — |
-| A configuration change | `CONFIG.md` | — |
+| A design decision or an invariant | `ARCHITECTURE.md`, with a link to the record it rests on | — |
 | A limit or a caveat | Next to the thing it limits: a code comment, or the section making the claim | — |
 | The roadmap, the unit in progress, what is carried forward, what is undecided, and any measurement the next session would otherwise re-derive | `ROADMAP.md` | — |
 
@@ -144,7 +143,7 @@ file.
 
 ## 9. Finding out how something works
 
-Never guess at an implementation, a schema, a WIT world, an API, or a library's
+Never guess at an implementation, a schema, a provider's API, or a library's
 behaviour.
 
 1. **Run something.** Names, doc comments and documents are claims about the
