@@ -75,11 +75,9 @@ echo "[Rule 10] cargo fmt --all --check..."
 if cargo fmt --all --check >/dev/null 2>&1; then echo "  PASS"
 else cargo fmt --all --check 2>&1 | grep '^Diff in' | sort -u; fail "run 'cargo fmt --all'"; fi
 
-echo "[Rule 13] cargo deny check licenses bans sources..."
-# Not `advisories`: deny.toml leaves vulnerability scanning off by a decision
-# recorded there, and 36 are outstanding (ROADMAP.md section 4). Turning it on
-# is a rule change, not something this script should do quietly.
-if out=$(cargo deny check licenses bans sources 2>&1); then echo "  PASS"
+echo "[Rule 13] cargo deny check (licences, advisories, bans, sources)..."
+# Advisories need the database fetched, so this fails offline (deny.toml).
+if out=$(cargo deny check 2>&1); then echo "  PASS"
 else grep -E "^error" <<<"$out" | head -20; fail "cargo deny"; fi
 
 echo "[Docs] Language, tense, links, the record index, no CLAUDE.md..."

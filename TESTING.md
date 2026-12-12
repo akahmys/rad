@@ -145,11 +145,8 @@ Beside the gate, CI runs `cargo test --workspace` on macOS. `rad` spawns
 processes through a pty, so a Linux-only pass is not evidence about macOS, and a
 gate on one runner cannot give two platforms.
 
-Three things the gate deliberately does not run, each with its reason and its
-entry in `ROADMAP.md` section 4: `cargo deny check advisories` (36 outstanding,
-and scanning is off by a decision recorded in `deny.toml`), `cargo doc
--D warnings` (four public doc comments link to private items), and the fuzzer
-(there is none).
+One thing the gate deliberately does not run: the fuzzer, since there is none
+(AWU 1021).
 
 ### 4.1 Running the tests alone
 

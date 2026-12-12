@@ -60,12 +60,10 @@ multiple-versions = "allow"
 wildcards = "allow"
 
 [advisories]
-# Vulnerability scanning is a different job from license compliance and needs a
-# fetched advisory database, which would make an offline build fail for a reason
-# unrelated to what it was asked to check. Worth turning on deliberately, as its
-# own decision, not as a side effect of replacing the license script.
-unmaintained = "none"
-yanked = "allow"
+# A known vulnerability fails the gate; an exception is listed here with its
+# reason. The database is fetched on every run, so the gate fails offline: the
+# human chose that over skipping the check (ADR-0012, 2026-12-13).
+ignore = []
 
 [sources]
 # Only crates.io and git dependencies already in the tree.

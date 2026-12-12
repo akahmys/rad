@@ -68,9 +68,15 @@ not a log; history is in git.
 - **Done**: AWU 1015 — `commit_msg_check.py` refuses a commit that adds a
   record or ticks a box and leaves this section as it was (ADR-0012's eighth
   amendment). 24 selftest cases.
-- **Next**: AWU 1016, `cargo deny`'s advisories, `fuzz/` and its check,
-  `mutants.py`, `rss_guard.py` and the scratch-directory rule. It is several
-  checks; whether to split it is the human's call.
+- **Decided**: the human split AWU 1016 into four on 2026-12-13 — 1016 the
+  advisories, which fail the gate offline as brodo's do; 1019 `rss_guard.py`;
+  1020 `mutants.py`; 1021 `fuzz/` and T15.
+- **Done**: AWU 1016 — `cargo deny check` runs all four checks in the gate,
+  advisories included, and fails offline (ADR-0012's ninth amendment). The 36
+  advisories §4 listed were against dependencies AWU 1008 deleted; none is
+  outstanding.
+- **Next**: AWU 1019, `rss_guard.py` and the gate's tests under it, the
+  checklist's order.
 - **Unresolved problems**: how a release is distributed, open in ADR-0008's
   2026-12-12 amendment and needed before 0.11.0. The known flake in §4
   concerns code Phase 79 deletes.
@@ -126,9 +132,19 @@ delete the old code first, so that no rule needs an exemption for it.
       commit that adds a record or ticks a box. **DoD**: such a commit without
       it is refused. **Result**: a tick and a record each refused without it,
       and let through with it
-- [ ] AWU 1016: `cargo deny`'s advisories on; `fuzz/` outside the workspace
-      and its check; `mutants.py` and `rss_guard.py` (T11), and the
-      scratch-directory rule (T15). **DoD**: each check fails on a planted case
+- [x] AWU 1016: `cargo deny`'s advisories on, in every gate, failing when
+      the database cannot be fetched. **DoD**: a planted dependency with a
+      known advisory fails the gate's `cargo deny` step. **Result**:
+      `smallvec` 1.6.0 failed it on RUSTSEC-2021-0003, and an unreachable
+      network failed it too
+- [ ] AWU 1019: `rss_guard.py`, and the gate's tests run under it. **DoD**: a
+      planted test that allocates past the limit is killed and fails the gate
+- [ ] AWU 1020: `mutants.py` (T11). **DoD**: a planted function no test checks
+      leaves a missed mutant, which fails the run
+- [ ] AWU 1021: `fuzz/` outside the workspace and its check (T7), and the
+      scratch-directory rule (T15). **DoD**: a crate listed in
+      `UNTRUSTED_INPUT` without a target, and a test naming
+      `CARGO_TARGET_TMPDIR` outside the scratch helper, each fail the gate
 - [ ] AWU 1017: `TESTING.md`'s V rows restated to ADR-0008's amendments and
       `CHANGELOG.md` in place of §5, with `workspace.py`'s checks. **DoD**:
       `CHANGELOG.md` and `Cargo.toml` disagreeing fails the gate
@@ -489,25 +505,6 @@ across `tests/`, `crates/rad-sdk/tests/` and the companion files, and 9
 `too_many_lines` including `handle_meta`. Measured 2026-10-19 with
 `cargo clippy --workspace --all-targets -- -W clippy::pedantic`. Doing it also
 unblocks the `implicit_hasher` entry below.
-
-**36 known advisories in the dependency tree, and the check for them is off by
-an earlier decision.** `cargo deny check licenses`, `bans` and `sources` all
-pass; `advisories` reports 36 vulnerabilities. `deny.toml`'s `[advisories]`
-section says why scanning was left off — it needs a fetched database, which
-would fail an offline build for a reason unrelated to licence compliance — and
-calls turning it on "worth turning on deliberately, as its own decision". This
-entry is that decision reaching the roadmap, found while AWU 998 checked whether
-`CODING.md` Rule 13 could name `cargo deny check` as its enforcer. It cannot,
-and the rule now says so.
-
-What the 36 are matters more than the count. Most come from two old pins:
-`wasmtime` 29.0.0 and `reqwest` 0.11, the latter pulling `rustls`, `ring` and
-`h2`. Several of the `wasmtime` ones are sandbox escapes and host data leaks —
-out-of-sandbox loads, data leakage between pooling-allocator instances, host
-panics reachable from a guest. `AGENTS.md` principle 4 says the permissions in
-`rad.json` are a guard rail and the WebAssembly sandbox is the real boundary, so
-these are advisories against the one thing that boundary rests on. Upgrading
-`wasmtime` is its own unit, and a large one: the WIT bindings move with it.
 
 **`scripts/audit/source.py` waits for its checks to have something to check.**
 The template's version holds three, and AWU 998 measured all three against

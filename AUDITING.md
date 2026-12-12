@@ -37,7 +37,7 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 | [`source.py`](scripts/audit/source.py): file length, asserts, recursion, which lints an exception names, where tests live | 1, 2, 15, 19, T1 |
 | [`source.py`](scripts/audit/source.py) `--errors`: untyped errors, errors filtered away | 8, 9 |
 | `cargo fmt --all --check` | 10 |
-| `cargo deny check licenses bans sources` | 13 |
+| `cargo deny check`: licences, advisories, bans and sources | 13 |
 | [`documents.py`](scripts/audit/documents.py): language, tense, links, the record index, enforcer claims, no `CLAUDE.md` | AGENTS.md writing rules 1, 2, 4, 6 |
 | `cargo doc --no-deps -D warnings` | 10 |
 | `betterleaks` over the tree and the history, the personal rules, [`paths.py`](scripts/audit/paths.py) | 14 |
@@ -49,8 +49,6 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 **What is not in it**, each with its reason and its entry in `ROADMAP.md`
 section 4:
 
-- `cargo deny check advisories` — off by a decision recorded in `deny.toml`;
-  AWU 1016 turns it on.
 - The fuzzer — there is none. TESTING.md T7 says which crates would want one.
 
 **Two traps the script guards against.** A path in `clippy.toml` that resolves
@@ -133,11 +131,10 @@ than the other way round.
 ## 3. Licences and advisories (`cargo-deny`)
 
 [`deny.toml`](deny.toml) is the one place the licence allow-list is written. The
-gate runs `licenses`, `bans` and `sources`, all of which pass.
-
-It does not run `advisories`, and that is a decision `deny.toml` records: the
-check needs a fetched advisory database, which would fail an offline build for a
-reason unrelated to licence compliance. ADR-0012 turns it on in AWU 1016.
+gate runs all four checks, `licenses`, `advisories`, `bans` and `sources`. The
+advisory database is fetched on every run, so the gate fails offline, which the
+human chose over skipping the check (ADR-0012). An advisory is excepted only in
+`deny.toml`'s `ignore`, with its reason.
 
 An *unmatched license allowance* warning means no dependency uses that licence.
 

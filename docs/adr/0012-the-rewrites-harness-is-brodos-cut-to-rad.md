@@ -259,3 +259,20 @@ gate calls it.
 section 1 as it was; with the check made to return nothing, both failed. In a
 scratch clone the same tick with section 1 rewritten, a record added with it,
 and an edit to section 2 that ticks nothing each went through.
+
+## Amendment, 2026-12-13: the advisories, and AWU 1016 split
+
+**The human split AWU 1016 into four on 2026-12-13**, since its five checks
+were not one unit (PLANNING.md §1): 1016 the advisories, 1019 `rss_guard.py`,
+1020 `mutants.py`, 1021 `fuzz/` and T15's scratch directory.
+
+AWU 1016 turned on `cargo deny`'s advisories as brodo has them: `deny.toml`'s
+`[advisories]` holds an empty `ignore`, and the gate runs `cargo deny check`
+whole. **The human chose that the gate fails when the database cannot be
+fetched**, as brodo's does, rather than skipping the check offline. The 36
+advisories that kept it off concerned the dependencies AWU 1008 deleted; the
+crate has none, and the check passed.
+
+Shown to fire: in a copy of the tree, a dependency on `smallvec` 1.6.0 failed
+the check on RUSTSEC-2021-0003; with every proxy pointed at a closed port, the
+check failed on the fetch.
