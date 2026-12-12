@@ -38,12 +38,12 @@ grep -E '^echo "\[' scripts/audit/verify_compliance.sh
 | [`source.py`](scripts/audit/source.py) `--errors`: untyped errors, errors filtered away | 8, 9 |
 | `cargo fmt --all --check` | 10 |
 | `cargo deny check`: licences, advisories, bans and sources | 13 |
-| [`documents.py`](scripts/audit/documents.py): language, tense, links, the record index, enforcer claims, no `CLAUDE.md` | AGENTS.md writing rules 1, 2, 4, 6 |
+| [`documents.py`](scripts/audit/documents.py): language, tense, links, the record index, enforcer claims, no `CLAUDE.md`, no name ADR-0011 deleted | AGENTS.md writing rules 1, 2, 4, 6 |
 | `cargo doc --no-deps -D warnings` | 10 |
 | `betterleaks` over the tree and the history, the personal rules, [`paths.py`](scripts/audit/paths.py) | 14 |
 | [`source.py`](scripts/audit/source.py) `--ignores`: a test switched off names what it needs; only `TEST_SCRATCH` names the directory tests write in | T3, T15 |
 | [`mutants.py`](scripts/audit/mutants.py): `.cargo/mutants.toml` holds exclusions only, each with its reason and matching a mutant | T11 |
-| [`selftest.py`](scripts/audit/selftest.py): each script above and each hook's check, on a copy of the tree as it is and with the defect it exists to find | TESTING.md T4 |
+| [`selftest.py`](scripts/audit/selftest.py): each script above and each hook's check, on a copy of the tree as it is and with the defect it exists to find, failing for that reason | TESTING.md T4 |
 | [`tests.py`](scripts/audit/tests.py): every test the gate runs is in its member's `test-list.txt`, and every listed test exists; a failure ends the gate before the tests run | TESTING.md T2 |
 | `cargo test --workspace --no-fail-fast`, each test binary behind [`rss_guard.py`](scripts/audit/rss_guard.py) under `TEST_GUARD_MIB` and `TEST_GUARD_CPU_SECONDS`, failing if the guard logged no binary | TESTING.md section 4 |
 

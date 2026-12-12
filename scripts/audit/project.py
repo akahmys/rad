@@ -4,6 +4,16 @@ workspace changes.
 Changing this file is changing a rule (AGENTS.md, "Changing the rules").
 """
 
+# The documents that describe the present, and what ADR-0011 deleted, which none
+# of them may name (documents.py): a regular expression per name. The records,
+# CHANGELOG.md and docs/plans-archive.md tell the history and are not in the list.
+PRESENT_DOCUMENTS = ["AGENTS.md", "PLANNING.md", "CODING.md", "TESTING.md", "AUDITING.md",
+                     "ARCHITECTURE.md", "README.md", "SECURITY.md"]
+DELETED_NAMES = [r"\bWebAssembly\b", r"\bWasm\b", r"\bWASI\b", r"\bWIT\b",
+                 r"\brad\.json\b", r"\bDAG\b", r"\btempfile\b",
+                 r"\bARCHITECTURE-NEXT\b", r"\bCONFIG\.md\b",
+                 r"(?<![\w./-])(modules|ext|crates|models|templates)/"]
+
 # Where a workspace member may live (CODING.md L1). The root package is ".".
 MEMBER_DIRS = ["."]
 

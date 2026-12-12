@@ -127,118 +127,128 @@ GUARD = [PY, "scripts/hooks/git_guard.py"]
 NOT_AN_APPLICATION = replace("scripts/audit/project.py", 'APPLICATIONS = ["rad"]', "APPLICATIONS = []")
 
 # (name, command, its standard input as it is, its standard input with the defect, the
-# defect made to the copy, the exit code expected with it); as it is, every case exits 0.
-Case = tuple[str, list[str], Optional[str], Optional[str], Callable[[], None], int]
+# defect made to the copy, the exit code expected with it, and text its output must hold
+# with it, so that a failure for another reason is not taken for this one); as it is,
+# every case exits 0.
+Case = tuple[str, list[str], Optional[str], Optional[str], Callable[[], None], int, str]
 CASES: list[Case] = [
     ("documents.py: a link that resolves to nothing",
      [PY, "scripts/audit/documents.py"], None, None,
-     append("README.md", "\n[selftest](selftest-missing.md)\n"), 1),
+     append("README.md", "\n[selftest](selftest-missing.md)\n"), 1, 'selftest-missing.md does not exist'),
+    ("documents.py: a present document naming what ADR-0011 deleted",
+     [PY, "scripts/audit/documents.py"], None, None,
+     append("AUDITING.md", "\nThe WebAssembly host.\n"), 1, "names WebAssembly"),
     ("workspace.py: a version the release record does not state",
      [PY, "scripts/audit/workspace.py"], None, None,
-     replace("Cargo.toml", 'version = "0.10.0"', 'version = "0.10.1"'), 1),
+     replace("Cargo.toml", 'version = "0.10.0"', 'version = "0.10.1"'), 1, 'states 0.10.1 (V3)'),
     ("source.py: a file over 300 lines",
-     SOURCE, None, None, append(MAIN, "\n" * 300), 1),
+     SOURCE, None, None, append(MAIN, "\n" * 300), 1, 'over 300 (Rule 1)'),
     ("workspace.py: a crate reading untrusted input with no fuzz target",
      [PY, "scripts/audit/workspace.py"], None, None,
-     replace("scripts/audit/project.py", "UNTRUSTED_INPUT = []", 'UNTRUSTED_INPUT = ["rad"]'), 1),
+     replace("scripts/audit/project.py", "UNTRUSTED_INPUT = []", 'UNTRUSTED_INPUT = ["rad"]'), 1, 'fuzz/Cargo.toml is missing'),
     ("source.py: an assert in production code",
-     SOURCE, None, None, append(MAIN, "\nfn selftest() { assert!(1 + 1 == 2); }\n"), 1),
+     SOURCE, None, None, append(MAIN, "\nfn selftest() { assert!(1 + 1 == 2); }\n"), 1, 'assert in production code (Rule 2)'),
     ("source.py: recursion without a bound",
-     SOURCE, None, None, append(MAIN, "\nfn selftest(n: u8) -> u8 {\n    selftest(n)\n}\n"), 1),
+     SOURCE, None, None, append(MAIN, "\nfn selftest(n: u8) -> u8 {\n    selftest(n)\n}\n"), 1, 'without a stated bound (Rule 15)'),
     ("source.py: an exception for a lint no rule lets one cover",
      SOURCE, None, None,
-     append(MAIN, '\n#[expect(clippy::dbg_macro, reason = "selftest")]\nfn selftest() {}\n'), 1),
+     append(MAIN, '\n#[expect(clippy::dbg_macro, reason = "selftest")]\nfn selftest() {}\n'), 1, 'may not be excepted (Rule 19)'),
     ("source.py: a test module inline in a production file",
-     SOURCE, None, None, append(MAIN, "\n#[cfg(test)]\nmod tests {}\n"), 1),
+     SOURCE, None, None, append(MAIN, "\n#[cfg(test)]\nmod tests {}\n"), 1, 'not above `mod tests;` (T1)'),
     ("source.py: a tests.rs no module declares",
-     SOURCE, None, None, append("src/selftest/tests.rs", "fn selftest() {}\n"), 1),
+     SOURCE, None, None, append("src/selftest/tests.rs", "fn selftest() {}\n"), 1, 'not declared by its parent module (T1)'),
     ("source.py --errors: a String as an error outside an application",
      [*SOURCE, "--errors"], None, None,
      lambda: (NOT_AN_APPLICATION(),
-              append(MAIN, "\nfn selftest() -> Result<(), String> { Ok(()) }\n")()), 1),
+              append(MAIN, "\nfn selftest() -> Result<(), String> { Ok(()) }\n")()), 1, 'no type of its own (Rule 8)'),
     ("source.py --errors: errors filtered away",
      [*SOURCE, "--errors"], None, None,
      append(MAIN, "\nfn selftest(v: Vec<Result<u8, u8>>) -> Vec<u8> {\n"
-                  "    v.into_iter().filter_map(Result::ok).collect()\n}\n"), 1),
+                  "    v.into_iter().filter_map(Result::ok).collect()\n}\n"), 1, 'filtered away (Rule 9)'),
     ("source.py --ignores: an ignore with no reason",
      [*SOURCE, "--ignores"], None, None,
-     append(MAIN, "\n#[test]\n#[ignore]\nfn selftest() {}\n"), 1),
+     append(MAIN, "\n#[test]\n#[ignore]\nfn selftest() {}\n"), 1, 'without naming what it needs (T3)'),
     ("mutants.py: an exclusion with no reason",
      [PY, "scripts/audit/mutants.py"], None, None,
-     replace(".cargo/mutants.toml", "exclude_re = [\n", "exclude_re = [\n    'selftest',\n"), 1),
+     replace(".cargo/mutants.toml", "exclude_re = [\n", "exclude_re = [\n    'selftest',\n"), 1, 'no comment above saying why'),
     ("source.py --ignores: a test's directory named outside the scratch helper",
      [*SOURCE, "--ignores"], None, None,
-     append(MAIN, "\nfn selftest() -> std::path::PathBuf {\n    std::env::temp_dir()\n}\n"), 1),
+     append(MAIN, "\nfn selftest() -> std::path::PathBuf {\n    std::env::temp_dir()\n}\n"), 1, 'only src/scratch.rs may name it (T15)'),
     ("paths.py: a relative path out of the project",
      [PY, "scripts/audit/paths.py"], None, None,
-     append("README.md", "\n[selftest](../../selftest.md)\n"), 1),
+     append("README.md", "\n[selftest](../../selftest.md)\n"), 1, 'leads outside the project'),
     ("lint_filter.py: a finding of a named lint",
      [PY, "scripts/audit/lint_filter.py", "clippy::panic"],
      json.dumps({"reason": "build-finished", "success": True}),
-     clippy_finding("clippy::panic"), lambda: None, 1),
+     clippy_finding("clippy::panic"), lambda: None, 1, '(clippy::panic)'),
     ("commit_msg_check.py: a rule changed with no record",
      [PY, "scripts/hooks/commit_msg_check.py", MESSAGE], None, None,
-     stage("CODING.md", "\nselftest\n"), 1),
+     stage("CODING.md", "\nselftest\n"), 1, 'this changes a rule (CODING.md)'),
     ("commit_msg_check.py: a test removed from test-list.txt with no record",
      [PY, "scripts/hooks/commit_msg_check.py", MESSAGE], None, None,
-     unlist("bin rad tests::selftest\n"), 1),
+     unlist("bin rad tests::selftest\n"), 1, 'a test removed from a test-list.txt'),
     ("commit_msg_check.py: a box ticked with ROADMAP.md section 1 as it was",
      [PY, "scripts/hooks/commit_msg_check.py", MESSAGE], None, None,
-     staged("ROADMAP.md", replace("ROADMAP.md", "- [ ] ", "- [x] ")), 1),
+     staged("ROADMAP.md", replace("ROADMAP.md", "- [ ] ", "- [x] ")), 1, 'this ticks a box in ROADMAP.md'),
     ("commit_msg_check.py: a record added with ROADMAP.md section 1 as it was",
      [PY, "scripts/hooks/commit_msg_check.py", MESSAGE], None, None,
-     stage("docs/adr/0099-selftest.md", "# ADR-0099: selftest\n"), 1),
+     stage("docs/adr/0099-selftest.md", "# ADR-0099: selftest\n"), 1, 'this adds docs/adr/0099-selftest.md'),
     ("commit_msg_check.py: a message not in English",
      [PY, "scripts/hooks/commit_msg_check.py", MESSAGE], None, None,
-     message("規則を変える\n"), 1),
+     message("規則を変える\n"), 1, 'must be in English'),
     ("git_guard.py: a push of a branch other than main",
      GUARD, hook_call("git push origin main"), hook_call("git push origin selftest"),
-     lambda: None, 2),
+     lambda: None, 2, "git push other than origin's main"),
     ("git_guard.py: a push with an option",
      GUARD, hook_call("git push origin v0.11.0"), hook_call("git push --force origin main"),
-     lambda: None, 2),
+     lambda: None, 2, "git push other than origin's main"),
     ("git_guard.py: a commit past the hooks",
      GUARD, hook_call('git commit -m "selftest --no-verify"'),
-     hook_call('git commit --no-verify -m "selftest"'), lambda: None, 2),
+     hook_call('git commit --no-verify -m "selftest"'), lambda: None, 2, 'skipping the commit hooks'),
     ("git_guard.py: core.hooksPath changed",
      GUARD, hook_call("git config core.hooksPath scripts/hooks"),
-     hook_call("git -c core.hooksPath=/dev/null commit -m selftest"), lambda: None, 2),
+     hook_call("git -c core.hooksPath=/dev/null commit -m selftest"), lambda: None, 2, 'changing core.hooksPath'),
     ("git_guard.py: git's configuration changed",
      GUARD, hook_call("git config user.name"), hook_call("git config alias.p push"),
-     lambda: None, 2),
+     lambda: None, 2, "changing git's configuration"),
     ("git_guard.py: a commit made by plumbing",
      GUARD, hook_call("git cat-file -p HEAD"), hook_call("git commit-tree HEAD^{tree}"),
-     lambda: None, 2),
+     lambda: None, 2, 'by plumbing, which runs no hook'),
     ("rss_guard.py: a process past its memory",
      [PY, "scripts/audit/rss_guard.py", PY, "-c", "import sys; exec(sys.stdin.read())"],
      "import time; time.sleep(0.5)", "x = bytearray(256 << 20); import time; time.sleep(2)",
-     lambda: None, 137),
+     lambda: None, 137, 'limit 64 MiB'),
 ]
 
 
-def run(command: list[str], stdin: Optional[str]) -> int:
-    return subprocess.run(command, cwd=COPY, input=stdin, capture_output=True, text=True,
-                          env=dict(os.environ, RSS_GUARD_MIB="64"), check=False).returncode
+def run(command: list[str], stdin: Optional[str]) -> tuple[int, str]:
+    done = subprocess.run(command, cwd=COPY, input=stdin, capture_output=True, text=True,
+                          env=dict(os.environ, RSS_GUARD_MIB="64"), check=False)
+    return done.returncode, done.stdout + done.stderr
 
 
 def main() -> int:
     make_copy()
     failures = []
-    for name, command, clean_input, broken_input, defect, code in CASES:
+    for name, command, clean_input, broken_input, defect, code, reason in CASES:
         reset()
         (COPY / MESSAGE).parent.mkdir(parents=True, exist_ok=True)
         (COPY / MESSAGE).write_text("Change a rule\n")
-        clean = run(command, clean_input)
+        clean, _ = run(command, clean_input)
         defect()
-        broken = run(command, clean_input if broken_input is None else broken_input)
+        broken, output = run(command, clean_input if broken_input is None else broken_input)
         if clean != 0 or broken != code:
             failures.append(f"  FAIL: {name}: exit {clean} as it is (0 expected), "
                             f"{broken} with the defect ({code} expected)")
+        elif reason not in output:
+            failures.append(f"  FAIL: {name}: failed, but its output does not hold "
+                            f"{reason!r}: {output.strip()[-160:]}")
     reset()
     if failures:
         print("\n".join(failures))
         return 1
-    print(f"  PASS ({len(CASES)} checks, each passing as it is and failing on its defect)")
+    print(f"  PASS ({len(CASES)} checks, each passing as it is and failing on its defect, "
+          "for its reason)")
     return 0
 
 

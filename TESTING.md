@@ -8,27 +8,13 @@ This document defines the testing strategy and standards for the `rad`
 ecosystem. Section 2 is the part to read first: it is what the project learned
 from tests that passed while the thing they checked was broken.
 
-## 1. Test Hierarchy
+## 1. What is tested, and how
 
-To ensure comprehensive coverage without sacrificing development speed, we follow a three-tier testing hierarchy.
-
-### 1.1 Unit Tests
-- **Scope**: Verification of individual functions, data structures, and isolated logic within a single module.
-- **Goal**: Ensure mathematical and logical correctness of pure functions and state transitions.
-- **Constraint**: Must be extremely fast. No I/O, no network, no process spawning. Use mocks for any external dependencies.
-- **Execution**: Part of the standard `cargo test` workflow.
-
-### 1.2 Integration Tests
-- **Scope**: Verification of interaction between subsystems (e.g., `FS` $\leftrightarrow$ `DAG`, `Process` $\leftrightarrow$ `Network`).
-- **Goal**: Ensure that the boundaries between modules are correctly implemented and that data flows correctly through the subsystem traits.
-- **Methodology**: Utilize the existing trait-based design to inject mock implementations of subsystems.
-- **Execution**: Run as part of the standard integration test suite.
-
-### 1.3 E2E (End-to-End) Tests
-- **Scope**: Full RPC flow from the Extension to the Core, simulating a complete agent loop.
-- **Goal**: Verify the integrity of the Core-to-Extension boundary (WIT/Wasm interface), JSON serialization/deserialization, and the overall system stability under realistic scenarios.
-- **Methodology**: Run a real (or simulated) Wasm runtime, triggering RPC calls and observing the Core's state changes and event dispatches.
-- **Execution**: These tests may be slower and are run in CI or during major feature development.
+- **Unit tests** hold a module's logic, in the companion `tests.rs` beside it (T1).
+- **End-to-end tests** run the loop against a scripted fake provider, which replays a
+  committed script of responses, so that the same input gives the same output
+  (ADR-0012). Tests also hold the model's tools to `bash` alone and the runtime prompt
+  to a committed copy (ADR-0012). None exists until Phase 79 writes the loop.
 
 ---
 
@@ -47,6 +33,12 @@ consistent with the test never reaching it.
 When a change spans several sites, break them **one at a time**: if removing any
 one of them fails the same set of tests, the sites are not separately covered.
 Each site should have a test that is about *it*.
+
+**Confirm the break went in, and read why the check failed.** A planted defect that
+the edit never made, as a `sed` that matched nothing, leaves a pass that looks like a
+check missing it; a check that fails for a reason other than the defect shows nothing
+about the defect. Look at the diff before running the check, and at the failure's
+message after. `selftest.py` holds its own cases to both; anything else, **nothing**.
 
 ### 2.2 An Unfired Probe and a Probe That Cannot Fire Look Identical
 
@@ -126,7 +118,7 @@ changes the API to fit the test rather than the other way round.
 | **T6** | A performance comparison takes the fastest of many runs of each variant, the variants run in turn, each from evicted caches and in a fresh process; it is run twice and states how far the runs agree | nothing. `rad` has no performance suite; the rule is here for when it has one |
 | **T7** | Every crate that reads untrusted input (`UNTRUSTED_INPUT`) has a fuzz target in `fuzz/` for each way in which it reads it: the provider's stream, the history file, skill frontmatter and the configuration (ADR-0012) | [`workspace.py`](scripts/audit/workspace.py): for each crate listed, `fuzz/Cargo.toml` exists, is its own workspace, declares a target and depends on the crate; a target per way in, **nothing**. The list is empty until Phase 79's first parser, and `fuzz/` comes with its first target |
 | **T15** | A test writes its files only under its own directory, which the helper in `TEST_SCRATCH` gives, so that tests run in parallel never share a file (ADR-0012) | [`source.py`](scripts/audit/source.py) `--ignores`: no file of any target but `TEST_SCRATCH` names `CARGO_TARGET_TMPDIR` or calls `temp_dir(`; a test writing by a path built otherwise, **nothing**. The helper and where it puts each test's directory are open (ROADMAP.md section 3) |
-| **T8** | Every check runs with `--workspace`. Without it cargo selects only the root package and silently skips every test in `ext/` and `models/` — 52 of 149 when this was found | the gate and `ci.yml` both pass `--workspace`; that they keep doing so is **nothing** |
+| **T8** | Every check runs with `--workspace`. Without it cargo selects only the root package and silently skips every other member's tests: 52 of 149 when this was found, before the rewrite | the gate and `ci.yml` both pass `--workspace`; that they keep doing so is **nothing** |
 | **T11** | Before a milestone closes, every mutant cargo-mutants makes of the workspace is run, through `scripts/audit/mutants.py --run` and never without it: behind `rss_guard.py` at 1 GiB, two jobs, the tests built at opt-level 1 with debug assertions kept. It passes when the unmutated baseline passed so built, the guard logged each run, every mutant listed is reported, a list of none failing, no mutant is missed, and every timeout follows a failed test or, run again by `mutants.py --run --patient` under 1800 s, is caught. A missed mutant is killed by a new test (T4), or excluded in `.cargo/mutants.toml` with the human's approval under a comment saying why it is equivalent; the file holds those exclusions only (ADR-0012) | [`mutants.py`](scripts/audit/mutants.py) `--run`: the verdict above; in the gate, every exclusion has its reason and matches a mutant, and the file holds no setting; that the run is made and that an exclusion was approved, **nothing**; the milestone's checklist in ROADMAP.md lists the run |
 
 ---
@@ -172,43 +164,16 @@ no number, because it reads as satisfied.
 
 ---
 
-## 5. Mocking Policy
+## 5. Substitutes
 
+No test calls a provider's service: the scripted fake provider stands in for one
+(section 1). A substitute is added only where the real thing is a service outside the
+machine.
 
-Reliable testing requires isolating the component under test from volatile or complex environmental factors.
+## 6. Test data
 
-### 5.1 Trait-based Substitution (Core)
-The `rad` architecture relies heavily on Rust Traits for subsystem abstraction (e.g., `FsSubsystem`, `ProcessSubsystem`). 
-- **Standard Practice**: When testing Core components that depend on these subsystems, **always** provide a mock implementation of the trait.
-- **Mocking Targets**:
-  - **Network**: Simulate latency, timeouts, and connection failures.
-  - **Filesystem**: Use an in-memory filesystem or a temporary directory to avoid side effects on the host OS.
-  - **Process**: Simulate process spawns, exit codes, and stdout/stderr streams without actually executing shell commands.
-
-### 5.2 Wasm Boundary Mocking (Extension)
-When testing Extensions:
-- **Test pure logic directly**: Most extension logic (frontmatter parsing, windowing, context-exhaustion classification, budget scaling) takes plain data in and returns plain data out. Test those functions without a host at all — this is where the bulk of extension coverage should live.
-- **Simulate Events**: Drive an extension end-to-end by injecting `RasCoreEvent` variants and observing the resulting `RasRpcCommand` calls, as `tests/tool_loop_tests.rs` and `tests/circuit_breaker_tests.rs` do with a real runtime plus a mock LLM server.
-
----
-
----
-
-## 6. Test Data Management
-
-
-Maintaining a consistent and reproducible test state is critical, especially for the DAG-based history.
-
-### 6.1 DAG (History Graph) Initialization
-- **Scenario-based Construction**: Instead of relying on real user history, tests must explicitly construct the required DAG state.
-- **Helper Functions**: Provide utility functions in test modules to build specific DAG topologies (e.g., `build_linear_history()`, `build_branching_history()`, `build_error_state_history()`).
-- **Snapshot Loading**: For complex scenarios, use small, version-controlled snapshot files that can be loaded into the Core during test setup.
-
-### 6.2 Filesystem & Process State
-- **Ephemeral Environments**: Use `tempfile` for all filesystem-dependent tests to ensure isolation and automatic cleanup.
-- **Deterministic Seeds**: If any testing involves stochastic elements (rarely used), use fixed seeds for reproducibility.
-
----
+A test's input is committed beside it, and a test writes files only under its own
+directory (T15).
 
 ---
 

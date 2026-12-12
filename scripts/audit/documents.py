@@ -20,6 +20,8 @@
    a script that exists and that the gate runs, or a `cargo` subcommand the gate
    runs. A cell that says "nothing" is exempt — it claims nothing.
 7. **No `CLAUDE.md`**: Claude Code reads `AGENTS.md` only while none exists.
+8. **Deleted names** (writing rule 2): a document that describes the present names
+   nothing ADR-0011 deleted; both lists are `project.py`'s.
 
 Tracked files only, from `git ls-files`: an untracked file is not part of the
 repository's prose, and `.claude/settings.local.json` is git-ignored precisely
@@ -30,6 +32,8 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+from project import DELETED_NAMES, PRESENT_DOCUMENTS
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 
@@ -185,6 +189,17 @@ def enforcers() -> list[str]:
     return out
 
 
+def deleted() -> list[str]:
+    out = []
+    names = re.compile("|".join(DELETED_NAMES))
+    for name in PRESENT_DOCUMENTS:
+        for number, line in enumerate((ROOT / name).read_text().split("\n"), 1):
+            match = names.search(line)
+            if match:
+                out.append(f"  {name}:{number}: names {match.group(0)}, which ADR-0011 deleted")
+    return out
+
+
 def instruction_files() -> list[str]:
     names = ["CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md"]
     return [
@@ -204,6 +219,7 @@ def main() -> int:
         ("record index", record_index),
         ("enforcer claims", enforcers),
         ("instruction files", instruction_files),
+        ("deleted names", deleted),
     )
     for label, check in checks:
         found = check()

@@ -358,3 +358,33 @@ and the gate's step lines were compared, 16 and 16 in the same order.
 Not done here: cutting `PLANNING.md`'s procedural rules to what a check holds
 or the human decides, which this record's Consequences leave unsettled row by
 row; it is the retrospective's to propose.
+
+## Amendment, 2026-12-13: Phase 78's retrospective
+
+Three things went wrong in the phase in the same way: a check was seen to fail
+without its failure being read. `selftest.py` judged a case by its exit code
+alone, so a case failing for another reason, as a syntax error did in AWU 1011
+and another check in AWU 1014, passed. A `sed` that matched nothing in AWU 1015
+left a planted defect unmade, and the check's pass looked like a miss. And the
+documents AWU 1008 restated still named what ADR-0011 deleted, in TESTING.md
+§1, §5 and §6 and CODING.md L1, found by `grep`, not by any check.
+
+The human took all four proposals:
+
+- `selftest.py`'s cases each name text their output must hold with the defect;
+  a case failing without it fails the selftest. Shown by planting a deleted name
+  in the link case's defect: it failed for the deleted name, not the link.
+- `documents.py` refuses a document of `project.py`'s `PRESENT_DOCUMENTS` that
+  matches one of its `DELETED_NAMES`. It failed on WebAssembly, WIT,
+  `modules/` and DAG planted in AUDITING.md, and passed `next/` and
+  `src/models/x`. A selftest case, the 29th.
+- `TESTING.md` §1, §5 and §6, which described the WebAssembly host, the DAG
+  history and `tempfile`, describe the scripted fake provider and T15;
+  `CODING.md` L1 and Rule 22 and T8 name no deleted directory.
+- `TESTING.md` §2.1 asks that a planted defect be confirmed in the diff and the
+  failure's message read. `selftest.py` holds its own cases to both; nothing
+  holds the rest.
+
+The refactoring cut ROADMAP.md §1, which had grown to a log of every unit,
+back to a snapshot. Not proposed here: cutting `PLANNING.md`'s procedural
+rules, which stays open.

@@ -10,106 +10,28 @@ rewrite's in its records, ADR-0011 to 0013. Completed phases and the AWU index a
 Overwritten at the end of every unit of work (PLANNING.md §1). It is a snapshot,
 not a log; history is in git.
 
-- **Accepted**: [ADR-0011](docs/adr/0011-rad-is-rewritten-as-one-binary.md)
-  and [ADR-0012](docs/adr/0012-the-rewrites-harness-is-brodos-cut-to-rad.md),
-  2026-12-12. `rad` is rewritten as one binary without WebAssembly or a kernel,
-  after Freehand, and the harness comes first, taken from brodo. ADR-0002,
-  0007, 0009 and 0010 are superseded. Phases 71, 72, 75 and 77 in §2 are
-  superseded and kept until the rewrite deletes their subject.
-- **Accepted**: [ADR-0013](docs/adr/0013-where-freehand-has-decided-rad-follows.md),
-  2026-12-12 — where Freehand has decided, `rad` follows, and a departure
-  needs a record. Undo of files returns, as Freehand does it; MCP through
-  `bash`; sessions under `~/.rad/`; no project configuration; Freehand's
-  hooks, caps, reminder, forking and export in Phase 79, its web, desktop and
-  ACP fronts in Phase 80. Amended: the history is Freehand's four layers
-  (transcript, last-good copy, journal, trace), rewind is a fork, the prompt
-  is Freehand's, and memory across sessions is files the model writes itself.
-- **Amended**: [ADR-0011](docs/adr/0011-rad-is-rewritten-as-one-binary.md),
-  2026-12-12 — undo of files dropped, then restored by ADR-0013; history
-  copies, then replaced by ADR-0013's amendment; `bash` gets the whole environment, provider keys included, and
-  `SECURITY.md` names the threat; Windows is WSL2 only, and Phase 73 says so.
-- **Amended**: [ADR-0008](docs/adr/0008-one-version-raised-when-a-milestone-closes.md),
-  2026-12-12 — what a version promises, a format version for the history file,
-  `CHANGELOG.md` in place of §5 — the history's promise being the session
-  layout and the journal, not the transcript — no version for a milestone that changes
-  nothing a user gets, and none at all until Phase 79 closes as 0.11.0. Open: how a release is distributed, and releases between
-  milestones. The V rows change in Phase 78.
-- **Measured**: the 16 commits ahead of `origin/main` (2026-12-12), scanned
-  with the repository's and the personal rules — their changes by
-  `betterleaks git`, their patches, messages, authors and committers through
-  `betterleaks stdin` — found nothing; every email in the range is a `noreply`
-  address, `paths.py` passes, and the tags `v0.9.0` and `v0.10.0` are
-  lightweight and carry no message. Each scan path was shown to fire on a
-  planted match first. Nothing was pushed.
-- **Done**: `TESTING.md` V4's enforcer column restated to the tags `git tag -l`
-  lists (ADR-0008, third amendment).
-- **Done**: AWU 1008 — the old code deleted, one binary crate whose `main`
-  does nothing, and the gate, CI, `project.py`, `AGENTS.md`, `AUDITING.md`,
-  `CODING.md` (Rule 22 retired), `ARCHITECTURE.md` and `README.md` restated to
-  it (ADR-0012's amendment). The last working `rad` is the tag `v0.10.0`.
-- **Done**: AWU 1009 — brodo's lint table and `clippy.toml`, Rule 1 at 50
-  lines of code per function, `cargo doc -D warnings` in the gate (ADR-0012's
-  second amendment).
-- **Done**: AWU 1010 — `source.py`, `lint_filter.py` and the Rule 2 step:
-  Rules 1 (file length), 2, 8, 9, 15 and 19 and T1 and T3 held, tests kept in
-  companion `tests.rs` files (ADR-0012's third amendment).
-- **Done**: AWU 1011 — `selftest.py` in the gate, 17 cases (ADR-0012's fourth
-  amendment).
-- **Done**: AWU 1012 — `tests.py` and `test-list.txt` (T2), the gate ending
-  before the tests when they differ, and the `commit-msg` hook asking a record
-  of a line removed; 18 selftest cases (ADR-0012's fifth amendment).
-- **Done**: AWU 1013 — `git_guard.py` in place of `claude_guard.py`, on every
-  tool call; an agent may push `main` and `vX.Y.Z` tags to `origin` with no
-  option, the human's choice (ADR-0012's sixth amendment). 22 selftest cases.
-- **Done**: AWU 1014 — `pre-push` scans everything a push sends with both
-  rule sets, refuses a non-`noreply` email, and requires the gate's recorded
-  pass, which the gate now writes on a clean tree (ADR-0012's seventh
-  amendment).
-- **Done**: AWU 1015 — `commit_msg_check.py` refuses a commit that adds a
-  record or ticks a box and leaves this section as it was (ADR-0012's eighth
-  amendment). 24 selftest cases.
-- **Decided**: the human split AWU 1016 into four on 2026-12-13 — 1016 the
-  advisories, which fail the gate offline as brodo's do; 1019 `rss_guard.py`;
-  1020 `mutants.py`; 1021 `fuzz/` and T15.
-- **Done**: AWU 1016 — `cargo deny check` runs all four checks in the gate,
-  advisories included, and fails offline (ADR-0012's ninth amendment). The 36
-  advisories §4 listed were against dependencies AWU 1008 deleted; none is
-  outstanding.
-- **Done**: AWU 1019 — the gate's test binaries run behind `rss_guard.py`,
-  killed past 2048 MiB or 1800 CPU seconds (ADR-0012's tenth amendment). 25
-  selftest cases.
-- **Done**: AWU 1020 — TESTING.md T11 and `mutants.py`, brodo's run cut to its
-  core, the human's choice; the gate checks `.cargo/mutants.toml` (ADR-0012's
-  eleventh amendment). 26 selftest cases. `mutants.py --run` fails on the
-  empty crate, a list of no mutant, until Phase 79 writes code.
-- **Done**: AWU 1021 — `workspace.py` holds a fuzz target for each crate in
-  `UNTRUSTED_INPUT` (T7), and `source.py --ignores` lets only `TEST_SCRATCH`
-  name the directory tests write in (T15), the check alone, the human's choice
-  (ADR-0012's twelfth amendment). 28 selftest cases. Where the helper puts a
-  test's directory is §3's question 6.
-- **Done**: AWU 1017 — `TESTING.md`'s V rows restated to ADR-0008's
-  amendments, V6 to V8 added, and `CHANGELOG.md` in place of this file's §5,
-  with `workspace.py` holding its newest version to `Cargo.toml` (V3) and
-  `rust-version` within a MINOR (V7) (ADR-0008's fourth amendment).
-- **Done**: AWU 1018 — `SECURITY.md`, and `AGENTS.md` and `PLANNING.md`
-  restated to ADR-0011 to 0013; AUDITING.md's step table matches the gate's 16
-  step lines (ADR-0012's thirteenth amendment).
-- **Accepted**: [ADR-0014](docs/adr/0014-rad-is-licensed-gpl-3-or-later.md),
-  2026-12-13 — `rad` is GPL-3.0-or-later, its dependencies still permissive;
-  releases up to 0.10.0 stay MIT. `README.md` restated to the rewrite.
-- **Done**: GitHub's private vulnerability reporting, which `SECURITY.md`
-  names as the way to report, switched on by the human
-  (`gh api repos/akahmys/rad/private-vulnerability-reporting`, 2026-12-13).
-- **Next**: Phase 78's retrospective and refactoring (PLANNING.md §7),
-  including whether `PLANNING.md`'s procedural rules are cut to what a check
-  holds (ADR-0012, Consequences).
+- **Where the work is**: Phase 78's AWUs are done, each with its result in
+  §2's checklist and its commit; the decisions are ADR-0011 to 0014, the
+  harness's history ADR-0012's amendments. `rad`'s code is one binary crate
+  whose `main` does nothing; the last working `rad` is the tag `v0.10.0`.
+  `rad` is GPL-3.0-or-later (ADR-0014). Nothing since `origin/main` is pushed.
+- **Done**: Phase 78's retrospective (ADR-0012's fourteenth amendment), the
+  human taking all four proposals: `selftest.py` checks each case fails for its
+  own reason, 29 cases; `documents.py` refuses a present document naming what
+  ADR-0011 deleted; `TESTING.md` §1, §5 and §6 and `CODING.md` L1 restated to
+  the rewrite; TESTING.md §2.1 asks that a planted defect be confirmed and the
+  failure read. This section cut back to a snapshot.
+- **Next**: Phase 78's acceptance item in §2.
 - **Unresolved problems**: how a release is distributed, open in ADR-0008's
-  2026-12-12 amendment and needed before 0.11.0. The known flake in §4
-  concerns code Phase 79 deletes.
-- **Superseded, in git**: this section's entries on Phase 71's stage 9, Phase
-  74, Phase 76, AWU 1005–1007, stage 8's `CompleteTask` and their measurements
-  concern code ADR-0011 deletes. They are in `git show c65246c:ROADMAP.md`;
-  the open work they described stays in §2, marked superseded.
+  2026-12-12 amendment and needed before 0.11.0. Whether `PLANNING.md`'s
+  procedural rules are cut to what a check holds or the human decides
+  (ADR-0012, Consequences), not yet proposed row by row. Where the test
+  scratch helper puts a test's directory, §3's question 6. The known flake in
+  §4 concerns code Phase 79 deletes.
+- **Superseded, in git**: the entries this section held on Phase 71's stage 9,
+  Phase 74, Phase 76, AWU 1005–1007 and stage 8's `CompleteTask` are in
+  `git show c65246c:ROADMAP.md`; those on AWU 1008 to 1021 and the
+  measurements before them, in `git show 1a39ce7:ROADMAP.md`.
 
 ## 2. Milestones
 
@@ -185,7 +107,9 @@ delete the old code first, so that no rule needs an exemption for it.
       passes and AUDITING.md's step table matches the gate's step lines.
       **Result**: it passes, and the table's 16 rows are the gate's 16 steps
       in order
-- [ ] Retrospective and refactoring (PLANNING.md §7)
+- [x] Retrospective and refactoring (PLANNING.md §7). **Result**: four
+      proposals, all taken (ADR-0012's fourteenth amendment); §1 cut back to a
+      snapshot
 - [ ] **Accepted when** the gate passes on the empty crate and `selftest.py`
       shows every check failing on the defect it exists to find
 

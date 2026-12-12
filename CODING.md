@@ -41,7 +41,7 @@ rule does not transfer, the row says what replaced it.
 | **19** | An exception is `#[expect(lint, reason = "…")]`, never `#[allow]`, so it fails once nothing needs it. It may name only a lint of Rules 1, 2, 7 or 17, or a print lint in an application crate. No `rustflags` beyond `ALLOWED_RUSTFLAGS` | `clippy::allow_attributes` and `allow_attributes_without_reason` in `[workspace.lints]`; [`source.py`](scripts/audit/source.py) for which lints, its `EXEMPTABLE` being the list; `workspace.py` for `rustflags` |
 | **20** | Every external dependency is declared once in `[workspace.dependencies]` and inherited with `workspace = true`. A new one is approved by the human before it is added | **nothing**. 22 external dependencies are declared on a member directly, 20 of them on the root package |
 | **21** | Input or an option the project does not support is a typed error that names it, never a silent default | nothing |
-| **22** | Retired: it held the WebAssembly build, which ADR-0011 deleted (ADR-0012's amendment). The number is not reused | nothing |
+| **22** | Retired with the code it held, which ADR-0011 deleted (ADR-0012's amendment). The number is not reused | nothing |
 | **23** | Every member declares `[lints] workspace = true`. Without it the crate escapes every lint in the table and nothing else notices | `workspace.py` |
 
 ## 2. Where files go
@@ -50,7 +50,7 @@ The directories are in ARCHITECTURE.md section 3.
 
 | Rule | Requirement | Enforced by |
 | :--- | :--- | :--- |
-| **L1** | Every workspace member sits in a directory `MEMBER_DIRS` allows: the root, `crates/`, `models/`, `modules/`, `ext/` or `templates/` | `workspace.py` |
+| **L1** | Every workspace member sits in a directory `MEMBER_DIRS` allows: today the root alone | `workspace.py` |
 | **L2** | A test lives in a companion file — `src/<module>/tests.rs`, declared `#[cfg(test)] mod tests;` in its parent — never `#[cfg(test)]` in a production file. A companion file is also at most 300 lines | nothing |
 | **L3** | Output and anything a tool builds goes under `target/`, `out/` or `.rad/`, all git-ignored | nothing |
 | **L4** | A script lives in `scripts/audit/` (checks) or `scripts/hooks/` (git and Claude Code hooks) | nothing |
