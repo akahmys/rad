@@ -14,7 +14,7 @@ not a log; history is in git.
   §2's checklist and its commit; the decisions are ADR-0011 to 0014, the
   harness's history ADR-0012's amendments. `rad`'s code is one binary crate
   whose `main` does nothing; the last working `rad` is the tag `v0.10.0`.
-  `rad` is GPL-3.0-or-later (ADR-0014). Nothing since `origin/main` is pushed.
+  `rad` is GPL-3.0-or-later (ADR-0014).
 - **Done**: Phase 78's retrospective (ADR-0012's fourteenth amendment), the
   human taking all four proposals: `selftest.py` checks each case fails for its
   own reason, 29 cases; `documents.py` refuses a present document naming what
@@ -24,9 +24,12 @@ not a log; history is in git.
 - **Done**: Phase 78 accepted (ADR-0012's fifteenth amendment): the gate
   passed on the clean tree, and `selftest.py` tries every script's check, 42
   cases, the exceptions named in §2.
-- **Next**: Phase 79, the core. Before it, whether to push: nothing since
-  `origin/main` is pushed, and `pre-push` needs a gate pass recorded for the
-  commit pushed.
+- **Pushed**: `main` at `03a758a`, 2026-12-13.
+- **Done**: AWU 1022 — Freehand's `agent.py` read in full at `67a9683`
+  (ADR-0013's 2026-12-13 amendment). The human decided that `rad` neither
+  detaches a command nor kills commands at exit, as Freehand; AWU 1025 is
+  restated to it.
+- **Next**: AWU 1023, then 1024 to 1026 in §2.
 - **Unresolved problems**: how a release is distributed, open in ADR-0008's
   2026-12-12 amendment and needed before 0.11.0. Whether `PLANNING.md`'s
   procedural rules are cut to what a check holds or the human decides
@@ -131,6 +134,32 @@ delete the old code first, so that no rule needs an exemption for it.
 78. Its close sets 0.11.0, the first version since 0.10.0 (ADR-0008,
 2026-12-12 amendment).
 
+The first units, the human's choice on 2026-12-13; the rest are written out as
+these near completion (PLANNING.md §1).
+
+- [x] AWU 1022: Freehand's `runtime/agent.py` read in full, with what
+      `bash`'s output setting does, at `67a9683`, and what it settles
+      recorded in ADR-0013. **DoD**: the record names the commit, each file
+      and the characters read, and nothing it rests on is marked as read only
+      in summary. **Result**: ADR-0013's 2026-12-13 amendment; the
+      interface's files, the human's choice, are read by the unit that builds
+      the terminal interface
+- [ ] AWU 1023: §3's question 6 answered by measurement and a record, and
+      `src/scratch.rs` written. **DoD**: a test that writes a file passes
+      inside the helper's directory, and T15's check passes
+- [ ] AWU 1024: the provider's type, the scripted fake provider, and a loop
+      that runs one turn with no tool. **DoD**: an end-to-end test on the fake
+      passes, and fails when one character of its script changes
+- [ ] AWU 1025: `bash` as Freehand's (ADR-0013's 2026-12-13 amendment): a
+      default timeout of 120 s, each command in a session of its own, killed
+      with its process group on a timeout or an interrupt, its output in a
+      file and cut in the middle past 40,000 characters. **DoD**: a test
+      shows a timeout leaves no descendant, and fails with the kill taken out
+- [ ] AWU 1026: the history's first layer, the editable transcript, and its
+      last-good copy. **DoD**: a test restores an unreadable transcript from
+      the copy
+- [ ] The terminal interface's unit reads Freehand's `ui.py` and `tui.py`
+      in full first (the human's choice, 2026-12-13)
 - [ ] Providers, `bash` with a default timeout, the history as Freehand's four
       layers — the editable transcript, its last-good copy, the append-only
       journal and the trace outside the model's directories — the meter,
@@ -144,8 +173,7 @@ delete the old code first, so that no rule needs an exemption for it.
 - [ ] The format version of the session's layout and the journal, and a fuzz target for each untrusted
       input: the provider's stream, the history file, skill frontmatter, the
       configuration
-- [ ] `ARCHITECTURE.md`, `CONFIG.md`, `EXTENSIONS.md` and `README.md`
-      rewritten, `ARCHITECTURE-NEXT.md` deleted
+- [ ] `ARCHITECTURE.md` and `README.md` rewritten to what is built
 - [ ] Retrospective and refactoring (PLANNING.md §7)
 - [ ] **Accepted when** ADR-0011's parts are there, with ADR-0013's changes
 

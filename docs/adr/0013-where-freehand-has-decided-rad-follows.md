@@ -118,3 +118,62 @@ The human decided:
 
 What a version promises about the history moves from the transcript, whose
 format is the provider's, to the session's layout and the journal (ADR-0008).
+
+## Amendment, 2026-12-13: `agent.py` read in full
+
+Read on 2026-12-13 at commit `67a968330f37` of `github.com/microsoft/FreeHand`
+(MIT): `src/freehand/runtime/agent.py`, all 1,909 lines and 103,401 bytes,
+and `runtime/shellenv.py`, 43 lines. The terminal interface, `ui.py` and
+`tui.py`, was not read; the human chose that it be read by the unit that
+builds `rad`'s, and nothing below rests on it.
+
+What the summary had said and the source confirmed:
+
+- **Recovery**: an unreadable `transcript.json` is replaced on resume by
+  `.state/transcript.last_good.json`, and an unreadable copy is an error. A
+  transcript becomes the last-good copy only once the service has accepted
+  it; an edit the service rejects is replaced by that copy, and the model is
+  told why.
+- **Order within a turn**: before each call, an edited transcript is taken
+  up and the harness notes appended. After the call, the reply and each tool
+  result are appended; then an edit made through `bash` during the round is
+  taken up, with that round's items kept after the edited ones; then the
+  notes, the meter line last; then the file is saved, so that the next call
+  sends exactly what it holds.
+
+What it showed that the records had not stated:
+
+- **`bash`** takes `command`, an optional `timeout_s` and a required
+  `description` written for the person. The timeout is the call's, or the
+  default of 120 s, between 1 and 86,400. Each command runs as `bash -lc` in
+  a session of its own, its output in a file under `log/outputs/`, and is
+  killed with its process group on a timeout or an interrupt. Its result is
+  the output with a closing line, `[exit N, T s]` or `[killed after N s
+  timeout]`; past 40,000 characters (`tool_output_max_chars`) the middle is
+  cut and replaced by a marker naming the file holding all of it.
+- **A long job is the model's to detach**, by `nohup CMD > LOG 2>&1 &`, as the
+  tool's description says. The runtime neither detaches a command nor kills
+  one when it exits. ADR-0011's part 2 had `rad` detach a job and kill every
+  command at exit.
+- **The meter** is a harness note added to the context after every turn:
+  the turn, the context in tokens and the window when one is configured, the
+  tokens in and cached and out, the cost when the model's price is known, and
+  the minutes elapsed. Prices are a built-in table per model with long-context
+  rates, which `pricing_per_token` overrides.
+- **The summary** is made when the context passes a threshold if the person
+  turned it on, and otherwise only at the window's edge or after a call that
+  overflowed. It must be smaller than what it replaces; the replaced items are
+  archived under `log/outputs/`.
+- **The caps**: `max_turns`, 1,000 calls a run or message by default, and
+  `max_cost_usd`, none by default. The reminder is sent only with
+  `progress_updates` on.
+- **An interrupt** kills the running command, gives every open tool call the
+  result "interrupted by the user before this finished", and tells the model
+  in a note. A crash gives such calls an error result on resume.
+- **One process at a time** holds a session, by a lock in `.state/`.
+
+The human decided that `rad` follows Freehand on the one point that differs:
+**`rad` neither detaches a command nor kills commands when it exits.** A
+command is killed with its process group on a timeout or an interrupt, and a
+long job is the model's to detach, as the tool's description tells it.
+ADR-0011's part 2 is replaced to that extent.

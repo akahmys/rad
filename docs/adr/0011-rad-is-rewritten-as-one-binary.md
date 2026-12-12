@@ -129,3 +129,10 @@ the interface gains Freehand's web, desktop and ACP fronts after the terminal.
 The first amendment's whole environment and WSL2 stand. Its history copies and
 recovery are replaced by Freehand's last-good copy, journal and trace, and
 rewind becomes a fork (ADR-0013's amendment).
+
+## Amendment, 2026-12-13
+
+Part 2's detaching of a job and killing of every command at exit were
+replaced by Freehand's way, in which neither happens: see
+[ADR-0013](0013-where-freehand-has-decided-rad-follows.md)'s 2026-12-13
+amendment.
