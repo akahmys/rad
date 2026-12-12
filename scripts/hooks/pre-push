@@ -1,0 +1,57 @@
+#!/bin/sh
+# Scans everything a push sends, then refuses it unless the gate passed on a
+# clean tree at each ref's commit (AUDITING.md section 2, ADR-0012). Installed
+# with `git config core.hooksPath scripts/hooks`.
+#
+# Sent: each commit's files, whole, through leak_input.py, which betterleaks
+# reads through standard input so that no path is skipped by name; each commit's
+# message, author and committer; and an annotated tag's object. Each is scanned
+# with the repository's rules and the personal rules. An author, committer or
+# tagger email that is not a noreply address is refused, and paths.py runs on
+# the tree. Fails closed: a missing scanner or rule file refuses the push.
+#
+# The gate's pass is `target/gate-passed/<sha>`, which the gate writes only when
+# the tree was clean from its start to its end. This hook runs no gate itself.
+set -eu
+refuse() { echo "pre-push: $*; refusing to push." >&2; exit 1; }
+
+remote=$1
+command -v betterleaks >/dev/null 2>&1 || refuse "betterleaks is not installed"
+PERSONAL="${PERSONAL_LEAKS:-$HOME/.config/betterleaks/personal.toml}"
+[ -f "$PERSONAL" ] || refuse "no personal rules (AUDITING.md section 2)"
+[ -f .betterleaks.toml ] || refuse "no .betterleaks.toml"
+[ -z "$(git status --porcelain)" ] \
+    || refuse "the working tree has changes; commit or remove them, then run the gate"
+
+scan() {   # $1: what the file holds; $2: the file
+    for config in .betterleaks.toml "$PERSONAL"; do
+        betterleaks stdin --no-banner --redact --log-level error -c "$config" <"$2" \
+            || refuse "a secret or personal data in the $1 pushed (rules: $config)"
+    done
+}
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+zero=0000000000000000000000000000000000000000
+while read -r _local_ref local_sha _remote_ref remote_sha; do
+    [ "$local_sha" = "$zero" ] && continue
+    if [ "$remote_sha" = "$zero" ]; then range="$local_sha --not --remotes=$remote"
+    else range="$remote_sha..$local_sha"; fi
+    # $range is unquoted: it is several words by design.
+    python3 scripts/audit/leak_input.py $range >"$tmp/files"
+    git log --format='%an%n%ae%n%cn%n%ce%n%B' $range >"$tmp/messages"
+    git log --format='%ae%n%ce' $range >"$tmp/emails"
+    if [ "$(git cat-file -t "$local_sha")" = tag ]; then
+        git cat-file -p "$local_sha" >>"$tmp/messages"
+        git cat-file -p "$local_sha" | sed -nE 's/^tagger .*<([^>]*)>.*/\1/p' >>"$tmp/emails"
+    fi
+    scan "files" "$tmp/files"
+    scan "commit messages, authors and tags" "$tmp/messages"
+    if grep -vE '(^|[@.])noreply[@.]' "$tmp/emails" | grep -q .; then
+        refuse "an author, committer or tagger email that is not a noreply address"
+    fi
+    commit=$(git rev-parse "$local_sha^{commit}")
+    [ -f "target/gate-passed/$commit" ] \
+        || refuse "no gate passed on a clean tree at $commit; run ./scripts/audit/verify_compliance.sh"
+done
+python3 scripts/audit/paths.py >/dev/null || refuse "a relative path out of the project"

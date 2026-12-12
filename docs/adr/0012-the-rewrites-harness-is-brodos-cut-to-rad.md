@@ -222,3 +222,26 @@ configuration.
 to block for each thing the guard refuses, the push in two: a branch other
 than `main`, and an option. With the guard made to block nothing, all six
 failed.
+
+## Amendment, 2026-12-13: the push
+
+AWU 1014 added `scripts/hooks/pre-push` and `leak_input.py`, as the decision
+above states the push check, and the gate's record of a pass at a clean tree,
+`target/gate-passed/<sha>`, as brodo writes it. `leak_input.py` is brodo's
+`--history` mode alone, given the commits a push sends; each blob is labelled
+with its path.
+
+Every blob of the whole history, 31 MB, went through standard input with
+both rule sets and found nothing (2026-12-13), so reading files without their
+paths, and so without the path allow-lists, does not refuse what the gate
+lets through.
+
+Shown on a local bare repository, with a planted personal rules file through
+`PERSONAL_LEAKS` so that no personal data was written: a push with no gate
+pass recorded was refused, and with one let through; a planted GitHub token in
+an `.svg`, a planted name in a file, the same in a commit message, an author
+email at `example.com`, a planted name in an annotated tag's message and a
+tagger email at `example.com` each refused a push; a clean annotated tag went
+through. `betterleaks git` over the `.svg` commit found nothing, the case
+`leak_input.py` exists for. The hook is outside `selftest.py`, like the gate's
+other betterleaks calls.

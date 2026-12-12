@@ -66,20 +66,22 @@ the unit that added it.
 
 ## 2. Secrets, personal data, and paths outside the project
 
-[`betterleaks`](.betterleaks.toml) runs in two places today:
+[`betterleaks`](.betterleaks.toml) runs in three places:
 
 | Where | Reads |
 | :--- | :--- |
 | [`scripts/hooks/pre-commit`](scripts/hooks/pre-commit) | the staged change; also runs `paths.py` |
 | [`scripts/hooks/commit-msg`](scripts/hooks/commit-msg) | the commit message, which `pre-commit` never sees; `commit_msg_check.py` also requires English, and a record for a rule change or a line removed from a `test-list.txt` |
-| the gate | every tracked file, and the whole history; with the personal rules also every commit message and author |
+| [`scripts/hooks/pre-push`](scripts/hooks/pre-push) | everything a push sends: each commit's files whole, through [`leak_input.py`](scripts/audit/leak_input.py) on standard input so that no path is skipped by name, its message, author and committer, and an annotated tag's object, with both rule sets; refuses an email that is not a `noreply` address, a dirty tree, and a commit the gate has not recorded a pass at; also runs `paths.py` |
+| the gate | every tracked file, and the whole history; with the personal rules also every commit message and author. On a clean tree it records its pass at `target/gate-passed/<sha>` for `pre-push` |
 
 The gate scans **tracked** files rather than the working tree. Rule 14 is about
 what is committed, and `betterleaks dir .` also reads git-ignored files — here
 `.claude/settings.local.json`, where Claude Code keeps per-machine permission
 grants, which carry absolute home paths and can never be committed. Coverage is
 whole between the three: tracked content in the gate, staged content in the
-hook, and the past in the history scan.
+hook, what leaves the machine in `pre-push`, and the past in the history scan.
+`git push --no-verify` by a human gets round `pre-push`; nothing stops it.
 
 **Install the hooks once per clone**, and the gate checks that you have:
 

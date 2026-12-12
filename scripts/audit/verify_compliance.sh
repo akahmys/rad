@@ -21,6 +21,12 @@ done
 # The project's own settings (scripts/audit/project.py).
 setting() { python3 scripts/audit/project.py "$1"; }
 
+# A pass is recorded for the commit only when the tree held no change from the
+# gate's start to its end, so that scripts/hooks/pre-push lets through what the
+# gate ran on (ADR-0012).
+clean_at_start=$(git status --porcelain 2>/dev/null)
+head_at_start=$(git rev-parse -q --verify HEAD 2>/dev/null)
+
 echo "=== audit ==="
 
 echo "[Toolchain] rust-version, the pin and the running compiler agree..."
@@ -159,4 +165,11 @@ if out=$(cargo test --workspace --no-fail-fast --quiet 2>&1); then
 else grep -E "^test .* FAILED|^error|panicked" <<<"$out" | head -20; fail "cargo test"; fi
 
 if [ $ERROR -ne 0 ]; then echo "=== AUDIT FAILED ==="; exit 1; fi
+if [ -z "$clean_at_start" ] && [ -n "$head_at_start" ] && [ -z "$(git status --porcelain)" ] \
+        && [ "$(git rev-parse HEAD)" = "$head_at_start" ]; then
+    mkdir -p target/gate-passed && : >"target/gate-passed/$head_at_start"
+    echo "  Recorded a pass at $head_at_start for scripts/hooks/pre-push"
+else
+    echo "  No pass recorded: the tree changed or held changes, so a push of HEAD is refused"
+fi
 echo "=== AUDIT PASSED ==="

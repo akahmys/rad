@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 # Build output, local state and the index a code-search tool keeps.
 SKIP_DIRS = {".git", "target", "out", ".rad", ".cocoindex_code", "var"}
 SUFFIXES = {".md", ".rs", ".toml", ".py", ".sh", ".txt", ".json", ".yml", ".yaml", ".wit"}
-EXTRA_FILES = {"pre-commit", "commit-msg"}
+EXTRA_FILES = {"pre-commit", "commit-msg", "pre-push"}
 
 RELATIVE = re.compile(r"(?<![\w.])((?:\.\./)+[^\s)\]'\"`>]*)")
 

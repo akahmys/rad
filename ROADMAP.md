@@ -61,8 +61,12 @@ not a log; history is in git.
 - **Done**: AWU 1013 — `git_guard.py` in place of `claude_guard.py`, on every
   tool call; an agent may push `main` and `vX.Y.Z` tags to `origin` with no
   option, the human's choice (ADR-0012's sixth amendment). 22 selftest cases.
-- **Next**: AWU 1014, `pre-push` and `leak_input.py`. Until it lands, a push
-  is scanned only by the gate's history scan.
+- **Done**: AWU 1014 — `pre-push` scans everything a push sends with both
+  rule sets, refuses a non-`noreply` email, and requires the gate's recorded
+  pass, which the gate now writes on a clean tree (ADR-0012's seventh
+  amendment).
+- **Next**: AWU 1015, `commit_msg_check.py` requiring `ROADMAP.md` §1 changed
+  by a commit that adds a record or ticks a box.
 - **Unresolved problems**: how a release is distributed, open in ADR-0008's
   2026-12-12 amendment and needed before 0.11.0. The known flake in §4
   concerns code Phase 79 deletes.
@@ -108,10 +112,12 @@ delete the old code first, so that no rule needs an exemption for it.
       choice of what may be pushed. **DoD**: `selftest.py` gives it a call to
       pass and one to block, for each thing it refuses. **Result**: six cases,
       the push in two; with the guard blocking nothing, all six failed
-- [ ] AWU 1014: `pre-push` and `leak_input.py` — everything a push sends
+- [x] AWU 1014: `pre-push` and `leak_input.py` — everything a push sends
       scanned with both rule sets, a non-`noreply` email refused, a recorded
       gate pass required. **DoD**: a planted secret, a planted personal match
-      and a planted email each refuse a push to a local bare repository
+      and a planted email each refuse a push to a local bare repository.
+      **Result**: each refused, as did the same in a tag and a missing pass;
+      a clean push and a clean tag went through
 - [ ] AWU 1015: `commit_msg_check.py` requires `ROADMAP.md` §1 changed by a
       commit that adds a record or ticks a box. **DoD**: such a commit without
       it is refused

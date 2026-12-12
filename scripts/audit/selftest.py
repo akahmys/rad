@@ -11,7 +11,8 @@ Adapted from brodo's.
 Not tried here: `project.py`, settings the rest read; `tests.py`, whose cases need the
 workspace built again in the copy; `verify_compliance.sh`, whose
 steps that call no script here were each shown to fail when written (ADR-0012's
-amendments); the commit hooks' betterleaks calls, likewise.
+amendments); the commit hooks' betterleaks calls, `pre-push` and `leak_input.py`,
+likewise, the last two on a local bare repository.
 """
 
 import json
