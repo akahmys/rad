@@ -71,7 +71,7 @@ the unit that added it.
 | Where | Reads |
 | :--- | :--- |
 | [`scripts/hooks/pre-commit`](scripts/hooks/pre-commit) | the staged change; also runs `paths.py` |
-| [`scripts/hooks/commit-msg`](scripts/hooks/commit-msg) | the commit message, which `pre-commit` never sees; `commit_msg_check.py` also requires English, and a record for a rule change or a line removed from a `test-list.txt` |
+| [`scripts/hooks/commit-msg`](scripts/hooks/commit-msg) | the commit message, which `pre-commit` never sees; `commit_msg_check.py` also requires English, a record for a rule change or a line removed from a `test-list.txt`, and `ROADMAP.md` section 1 changed by a commit that adds a record or ticks a box |
 | [`scripts/hooks/pre-push`](scripts/hooks/pre-push) | everything a push sends: each commit's files whole, through [`leak_input.py`](scripts/audit/leak_input.py) on standard input so that no path is skipped by name, its message, author and committer, and an annotated tag's object, with both rule sets; refuses an email that is not a `noreply` address, a dirty tree, and a commit the gate has not recorded a pass at; also runs `paths.py` |
 | the gate | every tracked file, and the whole history; with the personal rules also every commit message and author. On a clean tree it records its pass at `target/gate-passed/<sha>` for `pre-push` |
 

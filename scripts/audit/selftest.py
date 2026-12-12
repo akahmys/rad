@@ -85,6 +85,14 @@ def stage(path: str, text: str) -> Callable[[], None]:
     return edit
 
 
+def staged(path: str, edit: Callable[[], None]) -> Callable[[], None]:
+    """An edit to a tracked file, staged."""
+    def run() -> None:
+        edit()
+        git("add", path)
+    return run
+
+
 def unlist(line: str) -> Callable[[], None]:
     """A test listed and committed, then its line taken out of the list and staged."""
     def edit() -> None:
@@ -165,6 +173,12 @@ CASES: list[Case] = [
     ("commit_msg_check.py: a test removed from test-list.txt with no record",
      [PY, "scripts/hooks/commit_msg_check.py", MESSAGE], None, None,
      unlist("bin rad tests::selftest\n"), 1),
+    ("commit_msg_check.py: a box ticked with ROADMAP.md section 1 as it was",
+     [PY, "scripts/hooks/commit_msg_check.py", MESSAGE], None, None,
+     staged("ROADMAP.md", replace("ROADMAP.md", "- [ ] ", "- [x] ")), 1),
+    ("commit_msg_check.py: a record added with ROADMAP.md section 1 as it was",
+     [PY, "scripts/hooks/commit_msg_check.py", MESSAGE], None, None,
+     stage("docs/adr/0099-selftest.md", "# ADR-0099: selftest\n"), 1),
     ("commit_msg_check.py: a message not in English",
      [PY, "scripts/hooks/commit_msg_check.py", MESSAGE], None, None,
      message("規則を変える\n"), 1),

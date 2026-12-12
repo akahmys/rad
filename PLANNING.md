@@ -19,7 +19,10 @@ Work is decomposed into Atomic Work Units. An AWU satisfies all of:
    loaded.
 2. **End** by overwriting ROADMAP.md §1 — what was done, the next step, and
    every unresolved problem — and ticking the milestone's checklist in §2. It is
-   a snapshot, not a log; history is in git.
+   a snapshot, not a log; history is in git. A commit that adds a record or
+   ticks a box and leaves §1 as it was is refused by
+   [`commit_msg_check.py`](scripts/hooks/commit_msg_check.py); whether §1 says
+   what is true, **nothing**.
 3. **Nothing open is ever deleted.** Not an unstarted AWU, not a roadmap entry,
    not a carried-forward item. A completed unit is a different matter: its
    record is its commit message (§6).

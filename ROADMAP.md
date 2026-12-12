@@ -65,8 +65,12 @@ not a log; history is in git.
   rule sets, refuses a non-`noreply` email, and requires the gate's recorded
   pass, which the gate now writes on a clean tree (ADR-0012's seventh
   amendment).
-- **Next**: AWU 1015, `commit_msg_check.py` requiring `ROADMAP.md` §1 changed
-  by a commit that adds a record or ticks a box.
+- **Done**: AWU 1015 — `commit_msg_check.py` refuses a commit that adds a
+  record or ticks a box and leaves this section as it was (ADR-0012's eighth
+  amendment). 24 selftest cases.
+- **Next**: AWU 1016, `cargo deny`'s advisories, `fuzz/` and its check,
+  `mutants.py`, `rss_guard.py` and the scratch-directory rule. It is several
+  checks; whether to split it is the human's call.
 - **Unresolved problems**: how a release is distributed, open in ADR-0008's
   2026-12-12 amendment and needed before 0.11.0. The known flake in §4
   concerns code Phase 79 deletes.
@@ -118,9 +122,10 @@ delete the old code first, so that no rule needs an exemption for it.
       and a planted email each refuse a push to a local bare repository.
       **Result**: each refused, as did the same in a tag and a missing pass;
       a clean push and a clean tag went through
-- [ ] AWU 1015: `commit_msg_check.py` requires `ROADMAP.md` §1 changed by a
+- [x] AWU 1015: `commit_msg_check.py` requires `ROADMAP.md` §1 changed by a
       commit that adds a record or ticks a box. **DoD**: such a commit without
-      it is refused
+      it is refused. **Result**: a tick and a record each refused without it,
+      and let through with it
 - [ ] AWU 1016: `cargo deny`'s advisories on; `fuzz/` outside the workspace
       and its check; `mutants.py` and `rss_guard.py` (T11), and the
       scratch-directory rule (T15). **DoD**: each check fails on a planted case

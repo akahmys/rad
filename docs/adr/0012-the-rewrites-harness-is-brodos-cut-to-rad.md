@@ -245,3 +245,17 @@ tagger email at `example.com` each refused a push; a clean annotated tag went
 through. `betterleaks git` over the `.svg` commit found nothing, the case
 `leak_input.py` exists for. The hook is outside `selftest.py`, like the gate's
 other betterleaks calls.
+
+## Amendment, 2026-12-13: the status
+
+AWU 1015 took brodo's status check into `commit_msg_check.py`: a commit that
+adds a record or ticks a box in `ROADMAP.md` and leaves its section 1 as it
+was is refused, so that PLANNING.md §1's end of a unit is held. Whether the
+new section 1 is true, nothing checks. brodo's `--commits` mode, which runs
+the hook's checks on commits already made, was not taken; nothing in `rad`'s
+gate calls it.
+
+`selftest.py` gained two cases, a box ticked and a record added, each with
+section 1 as it was; with the check made to return nothing, both failed. In a
+scratch clone the same tick with section 1 rewritten, a record added with it,
+and an edit to section 2 that ticks nothing each went through.
