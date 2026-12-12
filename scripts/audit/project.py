@@ -31,10 +31,9 @@ APPLICATIONS = ["rad"]
 UNTRUSTED_INPUT = []
 
 # The one file of the tests that may name the directory tests write in, by
-# `CARGO_TARGET_TMPDIR` or `temp_dir(` (TESTING.md T15). It does not exist yet:
-# where it puts each test's directory is open until the first test that writes
-# a file (ROADMAP.md section 3), since cargo sets no `CARGO_TARGET_TMPDIR` for
-# the unit tests in `src/`.
+# `CARGO_TARGET_TMPDIR` or `temp_dir(` (TESTING.md T15). It finds the directory
+# from the test binary, since cargo sets no `CARGO_TARGET_TMPDIR` for the unit
+# tests in `src/` (ADR-0012).
 TEST_SCRATCH = "src/scratch.rs"
 
 # The limits the gate's tests run under, each test binary with its descendants

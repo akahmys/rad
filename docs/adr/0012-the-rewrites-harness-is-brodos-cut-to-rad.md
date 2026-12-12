@@ -404,3 +404,28 @@ Left outside the selftest, as its docstring said before, each shown to fire
 once when written: `tests.py`, `pre-push`, `leak_input.py`, the commit hooks'
 betterleaks calls, and the gate's steps that run cargo alone. The gate passed
 on the clean tree at `d795e0c`, and Phase 78 was accepted on both.
+
+## Amendment, 2026-12-13: where a test writes
+
+ROADMAP.md §3's question 6 asked where the test scratch helper puts each
+test's directory, since cargo sets no `CARGO_TARGET_TMPDIR` for the unit tests
+in `src/`. Measured on 2026-12-13 in a scratch clone with toolchain 1.97.1: in
+a binary's unit test, `CARGO_TARGET_TMPDIR` was unset at compile time and at
+run time; the test binary was `<target>/debug/deps/<name>`, and with
+`CARGO_TARGET_DIR` set it moved there while `CARGO_MANIFEST_DIR` did not; the
+test's thread was named after it, its module path joined by `::`, with one
+thread or many. Cargo's `CACHEDIR.TAG` was at the target directory's root,
+moved or not, and not in a profile's directory.
+
+The human chose the test binary over the manifest's directory and the
+system's temporary directory: `src/scratch.rs` gives
+`<target>/tmp/<crate>/<test>`, `<target>` three levels above the binary,
+where cargo's `CARGO_TARGET_TMPDIR` would be. It is brodo's helper otherwise,
+included by `#[path]` into each `tests.rs` that writes, since T1 allows
+`#[cfg(test)]` only above `mod tests;`.
+
+Shown: `tests::scratch_dir_is_the_tests_own` writes and reads a file and
+holds the directory's name and its `<target>` by the `CACHEDIR.TAG` there; it
+failed with the directory taken two levels above the binary, with one
+directory shared by every test, and without the crate's name. T15's check
+failed on `temp_dir(` in `src/tests.rs` and passed it in `src/scratch.rs`.

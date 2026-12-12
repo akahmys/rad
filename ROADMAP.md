@@ -29,12 +29,15 @@ not a log; history is in git.
   (ADR-0013's 2026-12-13 amendment). The human decided that `rad` neither
   detaches a command nor kills commands at exit, as Freehand; AWU 1025 is
   restated to it.
-- **Next**: AWU 1023, then 1024 to 1026 in §2.
+- **Done**: AWU 1023 — §3's question 6 answered, the human's choice: each
+  test writes under `<target>/tmp/<crate>/<test>`, `<target>` found from the
+  test binary; `src/scratch.rs` and its first test (ADR-0012's sixteenth
+  amendment).
+- **Next**: AWU 1024, then 1025 and 1026 in §2.
 - **Unresolved problems**: how a release is distributed, open in ADR-0008's
   2026-12-12 amendment and needed before 0.11.0. Whether `PLANNING.md`'s
   procedural rules are cut to what a check holds or the human decides
-  (ADR-0012, Consequences), not yet proposed row by row. Where the test
-  scratch helper puts a test's directory, §3's question 6. The known flake in
+  (ADR-0012, Consequences), not yet proposed row by row. The known flake in
   §4 concerns code Phase 79 deletes.
 - **Superseded, in git**: the entries this section held on Phase 71's stage 9,
   Phase 74, Phase 76, AWU 1005–1007 and stage 8's `CompleteTask` are in
@@ -144,9 +147,11 @@ these near completion (PLANNING.md §1).
       in summary. **Result**: ADR-0013's 2026-12-13 amendment; the
       interface's files, the human's choice, are read by the unit that builds
       the terminal interface
-- [ ] AWU 1023: §3's question 6 answered by measurement and a record, and
+- [x] AWU 1023: §3's question 6 answered by measurement and a record, and
       `src/scratch.rs` written. **DoD**: a test that writes a file passes
-      inside the helper's directory, and T15's check passes
+      inside the helper's directory, and T15's check passes. **Result**:
+      `tests::scratch_dir_is_the_tests_own` passes, and failed with the
+      directory one level too low, shared, or without the crate's name
 - [ ] AWU 1024: the provider's type, the scripted fake provider, and a loop
       that runs one turn with no tool. **DoD**: an end-to-end test on the fake
       passes, and fails when one character of its script changes
@@ -321,7 +326,7 @@ implementation (PLANNING.md §2).
 | 2 | Has `SharedState::dag`'s stated expiry arrived? Its doc comment says the field goes when `dag` becomes a module, which AWU 990 did (`src/kernel/shared.rs`) | **Superseded by [ADR-0011](docs/adr/0011-rad-is-rewritten-as-one-binary.md)**, which deletes what it asks about. Before: **Measured.** The callers were read: `handle_kernel`'s `kernel.dag` arm returns `self.call(from, "dag", "dag.get", "{}")` whenever `dag.get` has a provider, and since AWU 990 made the module required that is every production boot. The `self.dag` branch beneath it is reached only by `tests/agent_loop_tests.rs:252,280`, which set the field themselves, and the one write in production (`src/orchestrator.rs:104`) is never followed by another, so what that branch would return is the graph as it stood at boot. The expiry has arrived; the record is what the AWU in §2 waits on |
 | 3 | Do ADRs replace a place for rationale or add a fifth one? | ADR-0001, and the row PLANNING.md §6 gains |
 | 4 | `rad` reads untrusted input — LLM responses, MCP JSON-RPC, skill frontmatter. Does it get fuzz targets, and for which crates? | **[ADR-0012](docs/adr/0012-the-rewrites-harness-is-brodos-cut-to-rad.md).** A fuzz target for each of the provider's stream, the history file, skill frontmatter and the configuration; the check in Phase 78 (AWU 1021), `fuzz/` with its first target in Phase 79 |
-| 6 | Where does the test scratch helper (`TEST_SCRATCH`, TESTING.md T15) put each test's directory? brodo's is under `CARGO_TARGET_TMPDIR`, which cargo does not set for the unit tests in `src/`: measured 2026-12-13, `None` at compile time and at run time in a binary's unit test | A measurement of the candidates and a record, before the first test that writes a file (Phase 79) |
+| 6 | Where does the test scratch helper (`TEST_SCRATCH`, TESTING.md T15) put each test's directory? brodo's is under `CARGO_TARGET_TMPDIR`, which cargo does not set for the unit tests in `src/`: measured 2026-12-13, `None` at compile time and at run time in a binary's unit test | **[ADR-0012](docs/adr/0012-the-rewrites-harness-is-brodos-cut-to-rad.md)**, 2026-12-13. `<target>/tmp/<crate>/<test>`, `<target>` three levels above the test binary: it follows `CARGO_TARGET_DIR`, which `CARGO_MANIFEST_DIR` does not, and is where cargo's `CARGO_TARGET_TMPDIR` would be (AWU 1023) |
 | 5 | Which stage moves the main loop? §3.6.7 says the kernel's scheduler loop "is `main`" and §3.6.4 draws a flow where `ui-repl` suspends in `term-read-line` while other modules run. Neither exists: `process_event_loop` is the host's, `async_support` is off, and `llm.next` can block ~15 s, so it cannot be pumped from the event-loop thread (AWU 979). No row in §9.3 lands any of it, yet stage 9 is accepted on "the Core that remains is the kernel", and §8 does not record the gap | **Superseded by [ADR-0011](docs/adr/0011-rad-is-rewritten-as-one-binary.md)**, which deletes what it asks about. Before: **[ADR-0009](docs/adr/0009-stage-9-is-accepted-on-what-the-host-keeps.md).** Stage 9's criterion is restated to what the host keeps; the loop moving has no stage, and `ARCHITECTURE-NEXT.md` §8 records the gap |
 
 No spike has been run. A spike is a throwaway prototype, run only when the human

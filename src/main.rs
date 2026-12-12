@@ -4,3 +4,6 @@
 //! nothing yet.
 
 fn main() {}
+
+#[cfg(test)]
+mod tests;

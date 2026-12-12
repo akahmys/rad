@@ -1,0 +1,1 @@
+bin rad tests::scratch_dir_is_the_tests_own
