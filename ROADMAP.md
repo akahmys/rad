@@ -94,6 +94,9 @@ not a log; history is in git.
 - **Done**: AWU 1018 — `SECURITY.md`, and `AGENTS.md` and `PLANNING.md`
   restated to ADR-0011 to 0013; AUDITING.md's step table matches the gate's 16
   step lines (ADR-0012's thirteenth amendment).
+- **Accepted**: [ADR-0014](docs/adr/0014-rad-is-licensed-gpl-3-or-later.md),
+  2026-12-13 — `rad` is GPL-3.0-or-later, its dependencies still permissive;
+  releases up to 0.10.0 stay MIT. `README.md` restated to the rewrite.
 - **Waiting on the human**: GitHub's private vulnerability reporting, off on
   2026-12-13, which `SECURITY.md` names as the way to report and the human
   chose to switch on.

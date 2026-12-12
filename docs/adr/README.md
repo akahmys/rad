@@ -45,3 +45,4 @@ A record is `Proposed` until the human accepts it.
 | [0011](0011-rad-is-rewritten-as-one-binary.md) | `rad` is rewritten as one binary, without WebAssembly or a kernel | Amended |
 | [0012](0012-the-rewrites-harness-is-brodos-cut-to-rad.md) | The rewrite's harness is brodo's, cut to what `rad` is | Amended |
 | [0013](0013-where-freehand-has-decided-rad-follows.md) | Where Freehand has decided, `rad` follows | Amended |
+| [0014](0014-rad-is-licensed-gpl-3-or-later.md) | `rad` is licensed GPL-3.0-or-later | Accepted |

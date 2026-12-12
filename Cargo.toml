@@ -2,7 +2,7 @@
 name = "rad"
 version.workspace = true
 edition = "2024"
-license = "MIT"
+license = "GPL-3.0-or-later"
 # Held equal to rust-toolchain.toml's channel.
 rust-version = "1.97"
 

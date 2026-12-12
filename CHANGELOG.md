@@ -7,6 +7,11 @@ user (TESTING.md V2, V3). A change that breaks a promise is written under
 
 ## Unreleased
 
+### Changed
+
+- The licence is GPL-3.0-or-later, in place of MIT (ADR-0014). Releases up to 0.10.0
+  stay under MIT.
+
 ### Breaking
 
 - `rad` is being rewritten as one binary (ADR-0011): the WebAssembly host, its modules

@@ -42,6 +42,12 @@ allow = [
 # invented yet.
 confidence-threshold = 0.9
 
+[[licenses.exceptions]]
+# `rad` itself is GPL-3.0-or-later (ADR-0014). The allow-list above stays the
+# policy for dependencies; the exception names the one crate it is for.
+crate = "rad"
+allow = ["GPL-3.0-or-later"]
+
 [[licenses.clarify]]
 # `ring` ships a LICENSE file but no SPDX field, so it reads as unlicensed —
 # the case the previous script waved through. Its own LICENSE states the
