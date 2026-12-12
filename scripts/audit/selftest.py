@@ -55,9 +55,13 @@ def make_copy() -> None:
 
 
 def reset() -> None:
-    """Back to the copy's first commit, which a case may have committed past."""
+    """Back to the copy's first commit, which a case may have committed past, with no
+    tag a case made."""
     git("reset", "-q", "--hard", git("rev-list", "--max-parents=0", "HEAD").strip())
     git("clean", "-fdq", "-e", "target")
+    tags = git("tag", "-l").split()
+    if tags:
+        git("tag", "-d", *tags)
 
 
 def append(path: str, text: str) -> Callable[[], None]:
@@ -106,6 +110,15 @@ def unlist(line: str) -> Callable[[], None]:
     return edit
 
 
+def tagged(tag: str, *edits: Callable[[], None]) -> Callable[[], None]:
+    """The copy's commit tagged, then the edits made after it."""
+    def edit() -> None:
+        git("tag", tag)
+        for each in edits:
+            each()
+    return edit
+
+
 def message(text: str) -> Callable[[], None]:
     def edit() -> None:
         (COPY / MESSAGE).write_text(text)
@@ -138,6 +151,50 @@ CASES: list[Case] = [
     ("documents.py: a present document naming what ADR-0011 deleted",
      [PY, "scripts/audit/documents.py"], None, None,
      append("AUDITING.md", "\nThe WebAssembly host.\n"), 1, "names WebAssembly"),
+    ("documents.py: a document not in English",
+     [PY, "scripts/audit/documents.py"], None, None, append("README.md", "\n\u65e5\u672c\u8a9e\n"), 1,
+     "not written in English"),
+    ("documents.py: a dated past tense in a present-tense document",
+     [PY, "scripts/audit/documents.py"], None, None, append("AGENTS.md", "\nOn 2026-01-01 this was the rule.\n"), 1,
+     "dated past tense"),
+    ("documents.py: a record the index does not name",
+     [PY, "scripts/audit/documents.py"], None, None, append("docs/adr/0099-selftest.md", "# ADR-0099: selftest\n"), 1,
+     "0099-selftest.md is not in the index"),
+    ("documents.py: a rule naming an enforcer that does not exist",
+     [PY, "scripts/audit/documents.py"], None, None,
+     append("CODING.md", "\n| **99** | selftest | `scripts/audit/selftest-missing.py` |\n"), 1,
+     "selftest-missing.py, which does not exist"),
+    ("documents.py: a CLAUDE.md beside AGENTS.md",
+     [PY, "scripts/audit/documents.py"], None, None, append("CLAUDE.md", "selftest\n"), 1, "would stop reading AGENTS.md"),
+    ("workspace.py: a member outside the directories allowed",
+     [PY, "scripts/audit/workspace.py"], None, None,
+     replace("scripts/audit/project.py", 'MEMBER_DIRS = ["."]', "MEMBER_DIRS = []"), 1,
+     "is outside [] (L1)"),
+    ("workspace.py: a member not inheriting the lints",
+     [PY, "scripts/audit/workspace.py"], None, None, replace("Cargo.toml", "[lints]\nworkspace = true\n", ""), 1,
+     "does not declare `[lints] workspace = true`"),
+    ("workspace.py: a member with a version of its own",
+     [PY, "scripts/audit/workspace.py"], None, None,
+     replace("Cargo.toml", "version.workspace = true", 'version = "0.10.0"'), 1,
+     "does not take `version.workspace = true` (V1)"),
+    ("workspace.py: a member outside the layer order",
+     [PY, "scripts/audit/workspace.py"], None, None,
+     replace("scripts/audit/project.py", 'LAYERS = ["rad"]', "LAYERS = []"), 1,
+     "not in the layer order"),
+    ("workspace.py: rustflags for every target",
+     [PY, "scripts/audit/workspace.py"], None, None,
+     append(".cargo/config.toml", '[build]\nrustflags = ["-Dwarnings"]\n'), 1,
+     "sets rustflags for every target (Rule 19)"),
+    ("workspace.py: rust-version and the pinned toolchain apart",
+     [PY, "scripts/audit/workspace.py"], None, None, replace("Cargo.toml", 'rust-version = "1.97"', 'rust-version = "1.96"'), 1,
+     "and the pinned channel 1.97.1 disagree"),
+    ("workspace.py: a PATCH that changes rust-version",
+     [PY, "scripts/audit/workspace.py"], None, None,
+     tagged("v0.10.0",
+            replace("Cargo.toml", 'version = "0.10.0"', 'version = "0.10.1"'),
+            replace("CHANGELOG.md", "## 0.10.0 (", "## 0.10.1 (2026-12-13)\n\n## 0.10.0 ("),
+            replace("Cargo.toml", 'rust-version = "1.97"', 'rust-version = "1.96"')), 1,
+     "is not v0.10.0's"),
     ("workspace.py: a version the release record does not state",
      [PY, "scripts/audit/workspace.py"], None, None,
      replace("Cargo.toml", 'version = "0.10.0"', 'version = "0.10.1"'), 1, 'states 0.10.1 (V3)'),
@@ -171,6 +228,11 @@ CASES: list[Case] = [
     ("mutants.py: an exclusion with no reason",
      [PY, "scripts/audit/mutants.py"], None, None,
      replace(".cargo/mutants.toml", "exclude_re = [\n", "exclude_re = [\n    'selftest',\n"), 1, 'no comment above saying why'),
+    ("mutants.py: an exclusion that matches no mutant",
+     [PY, "scripts/audit/mutants.py"], None, None,
+     replace(".cargo/mutants.toml", "exclude_re = [\n",
+             "exclude_re = [\n    # selftest\n    'selftest_matches_nothing',\n"), 1,
+     "matches no mutant"),
     ("source.py --ignores: a test's directory named outside the scratch helper",
      [*SOURCE, "--ignores"], None, None,
      append(MAIN, "\nfn selftest() -> std::path::PathBuf {\n    std::env::temp_dir()\n}\n"), 1, 'only src/scratch.rs may name it (T15)'),

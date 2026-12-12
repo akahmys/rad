@@ -388,3 +388,19 @@ The human took all four proposals:
 The refactoring cut ROADMAP.md §1, which had grown to a log of every unit,
 back to a snapshot. Not proposed here: cutting `PLANNING.md`'s procedural
 rules, which stays open.
+
+## Amendment, 2026-12-13: Phase 78 accepted
+
+The acceptance item asked that `selftest.py` show every check failing on its
+defect. Measured against the scripts' failure messages, it did not: 13 checks
+had no case — `documents.py`'s language, tense, record index, enforcer claims
+and `CLAUDE.md`; `workspace.py`'s L1, lint inheritance, V1, Rule 11, Rule 19's
+rustflags, the toolchain and V7; and `mutants.py`'s exclusion matching no
+mutant. The human chose to add them. Each failed for its reason, 42 cases in
+all; the V7 case, given the wrong tag, failed for another reason and the
+selftest said so. `reset()` now deletes the tags a case makes.
+
+Left outside the selftest, as its docstring said before, each shown to fire
+once when written: `tests.py`, `pre-push`, `leak_input.py`, the commit hooks'
+betterleaks calls, and the gate's steps that run cargo alone. The gate passed
+on the clean tree at `d795e0c`, and Phase 78 was accepted on both.

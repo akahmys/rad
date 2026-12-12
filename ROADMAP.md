@@ -21,7 +21,12 @@ not a log; history is in git.
   ADR-0011 deleted; `TESTING.md` §1, §5 and §6 and `CODING.md` L1 restated to
   the rewrite; TESTING.md §2.1 asks that a planted defect be confirmed and the
   failure read. This section cut back to a snapshot.
-- **Next**: Phase 78's acceptance item in §2.
+- **Done**: Phase 78 accepted (ADR-0012's fifteenth amendment): the gate
+  passed on the clean tree, and `selftest.py` tries every script's check, 42
+  cases, the exceptions named in §2.
+- **Next**: Phase 79, the core. Before it, whether to push: nothing since
+  `origin/main` is pushed, and `pre-push` needs a gate pass recorded for the
+  commit pushed.
 - **Unresolved problems**: how a release is distributed, open in ADR-0008's
   2026-12-12 amendment and needed before 0.11.0. Whether `PLANNING.md`'s
   procedural rules are cut to what a check holds or the human decides
@@ -110,8 +115,15 @@ delete the old code first, so that no rule needs an exemption for it.
 - [x] Retrospective and refactoring (PLANNING.md §7). **Result**: four
       proposals, all taken (ADR-0012's fourteenth amendment); §1 cut back to a
       snapshot
-- [ ] **Accepted when** the gate passes on the empty crate and `selftest.py`
-      shows every check failing on the defect it exists to find
+- [x] **Accepted when** the gate passes on the empty crate and `selftest.py`
+      shows every check failing on the defect it exists to find. **Result**:
+      the gate passed on the clean tree at `d795e0c`; `selftest.py` gained 13
+      cases for the checks it lacked, 42 in all, each failing for its reason.
+      Outside it, as its docstring says, each shown to fire once when written
+      (ADR-0012's amendments): `tests.py`, which needs the workspace built
+      again; `pre-push`, `leak_input.py` and the commit hooks' betterleaks
+      calls, which need a repository to push to or the personal rules; and
+      the gate's steps that run cargo alone (ADR-0012's fifteenth amendment)
 
 ### Phase 79 — The rewrite
 
