@@ -30,7 +30,8 @@ binary's `main` does nothing yet.
   open call the interrupted result. It takes up an edit of the transcript before each
   call and after the tools, telling the model in a developer note, and saves the
   transcript after each response. An edit the service rejects with HTTP 400 is replaced
-  by the last-good copy, with a note, and the call made again.
+  by the last-good copy, with a note, and the call made again; `turn::edit` holds that
+  handling.
 - **`transcript`** is the history's first layer, as Freehand's: `transcript.json`,
   `{"items": [...]}`, which the model may edit, written through a temporary file, and
   `.state/transcript.last_good.json`, the last one the service accepted. An edit is
@@ -38,6 +39,11 @@ binary's `main` does nothing yet.
   those appended since stay after it, and it becomes the copy only once the service
   accepts it, or is replaced by the copy if it rejects it. A transcript that does not
   read opens from its copy.
+- **`journal`** is the history's third layer, as Freehand's: `log/journal.jsonl`, one
+  JSON object appended per event, with `ts`, `turn` (the session's model calls so far)
+  and `kind`. The loop journals each model call, the reply, each tool call, `bash`'s
+  exit code, kill, duration, characters and output file, a tool's failure, an edit, a
+  revert and an interrupt. A line's keys are in alphabetical order, `serde_json`'s.
 
 The tests run the loop against a scripted fake provider, `src/fake.rs`, which replays a
 committed script and keeps what it was sent; each test writes only under the directory

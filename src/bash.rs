@@ -36,12 +36,29 @@ pub struct Bash {
 }
 
 /// How a call ended.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Ran {
-    /// The result the model is given: the output and a closing line, or why nothing ran.
-    Result(String),
+    /// Nothing ran; why, which is the result the model is given.
+    Refused(String),
+    /// The command ended or was killed on its timeout.
+    Finished(Finished),
     /// The person interrupted it; the command and its group were killed.
     Interrupted,
+}
+
+/// A command that ended or was killed on its timeout.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Finished {
+    /// The result the model is given: the output and a closing line.
+    pub result: String,
+    /// The exit code, a signal's negated.
+    pub exit_code: i32,
+    /// Whether its timeout killed it.
+    pub killed: bool,
+    /// How long it ran, in seconds to the tenth.
+    pub duration_s: f64,
+    /// The characters of its output, before the middle cut.
+    pub chars: usize,
 }
 
 impl Bash {
@@ -54,12 +71,12 @@ impl Bash {
     pub fn run(&self, args: &Value, output: &Path, interrupt: &AtomicBool) -> std::io::Result<Ran> {
         let (command, timeout) = match arguments(args) {
             Ok(parsed) => parsed,
-            Err(refused) => return Ok(Ran::Result(refused)),
+            Err(refused) => return Ok(Ran::Refused(refused)),
         };
         let timeout = match timeout.map_or(Ok(Duration::from_secs(self.default_timeout_s)), seconds)
         {
             Ok(timeout) => timeout,
-            Err(refused) => return Ok(Ran::Result(refused)),
+            Err(refused) => return Ok(Ran::Refused(refused)),
         };
         let mut file = File::create(output)?;
         file.write_all(format!("$ {command}\n").as_bytes())?;
@@ -84,7 +101,13 @@ impl Bash {
         } else {
             format!("{}\n", shown.trim_end_matches('\n'))
         };
-        Ok(Ran::Result(body + &tail))
+        Ok(Ran::Finished(Finished {
+            result: body + &tail,
+            exit_code: code(status),
+            killed,
+            duration_s: (elapsed.as_secs_f64() * 10.0).round() / 10.0,
+            chars: text.chars().count(),
+        }))
     }
 }
 

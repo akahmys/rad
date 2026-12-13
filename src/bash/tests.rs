@@ -22,7 +22,8 @@ fn bash(dir: &Path, default_timeout_s: u64) -> Bash {
 
 fn result(ran: std::io::Result<Ran>) -> String {
     match ran.expect("the command ran") {
-        Ran::Result(text) => text,
+        Ran::Refused(text) => text,
+        Ran::Finished(finished) => finished.result,
         Ran::Interrupted => panic!("the command was interrupted"),
     }
 }

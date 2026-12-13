@@ -226,3 +226,34 @@ out; a rejection with no edit waiting ending the turn, an edit made through
 `bash` mid-turn, an unreadable edit, and an accepted edit becoming the copy
 each failed on a planted defect. The last had no test until a planted
 defect, the acceptance not recorded, passed every other.
+
+## Amendment, 2026-12-13: the journal
+
+AWU 1028 built the history's third layer after Freehand's `journal`:
+`log/journal.jsonl`, one JSON object appended per event with `ts`, `turn` and
+`kind`, for the events `rad` has — `model_call`, `assistant`, `tool_call`,
+`tool_result`, `tool_error`, `transcript_edit`, `transcript_revert` and
+`interrupt` — each with Freehand's fields that `rad` has the values for.
+`model_call` carries only the response's status, and `transcript_edit` only
+`when` and the item counts, until the meter gives tokens and cost; `user` waits
+for the interface that takes the person's messages. A journal write that
+fails ends the turn, as it raises in Freehand.
+
+Three differences, none in what the file says: a line's keys are in
+alphabetical order, since `serde_json`'s map is ordered so without its
+`preserve_order` feature, where Freehand writes `ts`, `turn`, `kind` first; a
+tool call's `args` is the arguments text the model sent, where Freehand
+writes the parsed object again; `bash`'s result is now `Ran::Finished` with
+the values the journal records, and a refusal `Ran::Refused`.
+
+Shown: the journal of two turns in order, numbered by model call, failed with
+the file truncated in place of appended to; the timestamp, the reply's
+record, a tool call's number, `bash`'s fields, the revert's and the
+interrupt's records each failed on a planted defect. An edit's fields had no
+test until a planted defect in them passed every other.
+
+The journal's test took `src/turn/tests.rs` past Rule 1's 300 lines, which
+the gate refused. Taking up and reverting an edit moved to `src/turn/edit.rs`,
+and AWU 1027's four tests of it to `src/turn/edit/tests.rs` with their
+scripts: the same tests, renamed `turn::edit::tests::...` in `test-list.txt`,
+and the revert test failed again with the revert taken out.

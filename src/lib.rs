@@ -2,9 +2,11 @@
 //!
 //! The code is being rewritten from nothing (ADR-0011). A transcript is a list of items in
 //! the format of the provider's API, as Freehand keeps it (ADR-0013); `responses` is the
-//! first such format, `provider` what a service is asked, and `turn` the loop.
+//! first such format, `provider` what a service is asked, `turn` the loop, and
+//! `transcript` and `journal` two of the history's layers.
 
 pub mod bash;
+pub mod journal;
 pub mod provider;
 pub mod responses;
 pub mod transcript;

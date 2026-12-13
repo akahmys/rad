@@ -25,12 +25,13 @@ not a log; history is in git.
   passed on the clean tree, and `selftest.py` tries every script's check, 42
   cases, the exceptions named in §2.
 - **Pushed**: `main` at `03a758a`, 2026-12-13.
-- **Phase 79 so far**: AWU 1022 to 1027 are done, each with its result in §2
+- **Phase 79 so far**: AWU 1022 to 1028 are done, each with its result in §2
   and its decisions in ADR-0011, 0012 and 0013's 2026-12-13 amendments. `rad`
   is a library and its binary; the transcript is JSON in the provider's
   format; the loop runs `bash` as Freehand's, against a scripted fake
   provider in the tests; the loop keeps the transcript and its last-good copy as
-  Freehand's, an edit's rejection recognised only by HTTP 400 so far. The external dependencies are `serde_json` and
+  Freehand's, an edit's rejection recognised only by HTTP 400 so far, and appends
+  its events to the journal. The external dependencies are `serde_json` and
   `rustix`, each approved by the human. Not yet: a real provider and the
   tool's schema it sends, and `rad` in `UNTRUSTED_INPUT` with its fuzz target.
 - **Next**: the next unit of §2's Phase 79, not yet written as an AWU.
@@ -179,8 +180,18 @@ these near completion (PLANNING.md §1).
       real provider, which reads the error's code. **DoD**: a test shows a
       rejected edit replaced by the copy with the note, and fails with the
       revert taken out. **Result**:
-      `turn::tests::a_rejected_edit_is_reverted_with_a_note` passes, and
+      `turn::edit::tests::a_rejected_edit_is_reverted_with_a_note` passes, and
       failed with the revert taken out
+- [x] AWU 1028: the history's third layer, `log/journal.jsonl`, as
+      Freehand's `journal`: one JSON line appended per event, `ts`, `turn`
+      and `kind` with the event's fields, for what `rad` does now — a model
+      call, the reply, a tool call, `bash`'s result, a tool's failure, a
+      transcript's edit and revert, an interrupt. Tokens, cost and the
+      person's messages wait for the meter and the interface. **DoD**: a test
+      reads a turn's journal in order and a second turn's lines after the
+      first's, and fails with the file truncated in place of appended to.
+      **Result**: `turn::tests::the_journal_holds_each_turns_events_in_order`
+      passes, and failed with the file truncated
 - [ ] The terminal interface's unit reads Freehand's `ui.py` and `tui.py`
       in full first (the human's choice, 2026-12-13)
 - [ ] Providers, `bash` with a default timeout, the history as Freehand's four
