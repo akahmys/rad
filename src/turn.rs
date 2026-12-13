@@ -14,6 +14,7 @@ use crate::bash::{Bash, Ran};
 use crate::journal::Journal;
 use crate::provider::{Provider, ProviderError};
 use crate::responses::{self, Call};
+use crate::trace::Trace;
 use crate::transcript::Transcript;
 use edit::{revert, take_up_edit};
 
@@ -34,6 +35,8 @@ pub struct TurnContext {
     pub calls: u64,
     /// Where each event of the turn is appended.
     pub journal: Journal,
+    /// Where each request and response is kept whole, outside the model's directories.
+    pub trace: Trace,
 }
 
 /// How a turn ended.
@@ -98,7 +101,7 @@ pub fn run_turn(
         }
         take_up_edit(transcript, context, "before the call")?;
         context.calls += 1;
-        let response = match provider.send(&transcript.items) {
+        let response = match send(provider, transcript, context)? {
             Ok(response) => response,
             Err(e) if transcript.edit_pending() && e.status == 400 => {
                 revert(transcript, context, e)?;
@@ -133,6 +136,37 @@ pub fn run_turn(
         }
     }
     Ok(TurnEnd::StoppedMaxCalls)
+}
+
+/// Sends the transcript, tracing the request and its outcome; the outer error is the
+/// trace's, the inner the service's.
+fn send(
+    provider: &mut dyn Provider,
+    transcript: &Transcript,
+    context: &mut TurnContext,
+) -> io::Result<Result<Value, ProviderError>> {
+    let mut body = serde_json::Map::new();
+    body.insert("input".to_owned(), Value::Array(transcript.items.clone()));
+    let n = context.trace.request(&body, "input", context.calls)?;
+    let started = std::time::Instant::now();
+    let sent = provider.send(&transcript.items);
+    let latency_s = (started.elapsed().as_secs_f64() * 1000.0).round() / 1000.0;
+    let fields = match &sent {
+        Ok(response) => {
+            let mut fields = json!({"latency_s": latency_s, "status": response.get("status"),
+                "output": response.get("output"), "usage": response.get("usage")});
+            for key in ["incomplete_details", "refusal", "stop_reason"] {
+                if let Some(value) = response.get(key).filter(|v| !v.is_null()) {
+                    fields[key] = value.clone();
+                }
+            }
+            fields
+        }
+        Err(e) => json!({"latency_s": latency_s, "error_type": "ProviderError", "status": e.status,
+            "code": null, "error": e.body}),
+    };
+    context.trace.response(n, sent.is_ok(), fields)?;
+    Ok(sent)
 }
 
 /// Runs the calls in order, appending each result; whether the person interrupted them, in

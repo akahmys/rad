@@ -13,7 +13,7 @@ One package, `rad`, in the workspace root: a library and the binary that runs it
 binary's `main` does nothing yet.
 
 - **The transcript** is a list of JSON items in the format of the provider's API, as
-  Freehand keeps it; `serde_json` and `rustix` are the external dependencies.
+  Freehand keeps it; `serde_json`, `rustix` and `sha2` are the external dependencies.
 - **`responses`** is the OpenAI Responses API's format: a person's message, a tool's
   result, and the digest of a response — the items it adds, the tool calls it asks for,
   and its text.
@@ -44,6 +44,14 @@ binary's `main` does nothing yet.
   and `kind`. The loop journals each model call, the reply, each tool call, `bash`'s
   exit code, kill, duration, characters and output file, a tool's failure, an edit, a
   revert and an interrupt. A line's keys are in alphabetical order, `serde_json`'s.
+- **`trace`** is the history's fourth layer, as Freehand's `calltrace.py`: beside the
+  session (a `trace/<name>` beside `sessions/` for a session there, else the hidden
+  sibling `.<name>.trace`), never inside a
+  directory the model reads. `blobs.jsonl` holds each distinct JSON value once under
+  the SHA-256 of its JSON (`sha2`); `requests.jsonl` holds each request as its frame,
+  the items it keeps from the last and those it adds, and the SHA-256 and length of its
+  body, then its outcome, and each edit as the keys it removed and added. The frame
+  holds only the items until a real provider sends more.
 
 The tests run the loop against a scripted fake provider, `src/fake.rs`, which replays a
 committed script and keeps what it was sent; each test writes only under the directory

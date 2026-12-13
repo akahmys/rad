@@ -72,7 +72,7 @@ fn an_edit_is_taken_up_with_the_rounds_items_after_it() {
     assert_eq!(
         transcript.adopt_edit().expect("the file reads"),
         Edit::Loaded {
-            before: 2,
+            replaced: vec![item(1), item(2)],
             after: 1,
             kept: 1
         }

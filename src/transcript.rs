@@ -29,11 +29,11 @@ pub struct Transcript {
 pub enum Edit {
     /// The file is as it was last written.
     None,
-    /// The edit was taken up: `before` items written, `after` items in the edit, and the
+    /// The edit was taken up: the items it `replaced`, `after` items in the edit, and the
     /// `kept` items appended since the save, now after them.
     Loaded {
-        /// Items in the file as last written.
-        before: usize,
+        /// The items in the file as last written, which the edit replaced.
+        replaced: Vec<Value>,
         /// Items in the edited file.
         after: usize,
         /// Items appended since the save, kept after the edited ones.
@@ -165,7 +165,7 @@ impl Transcript {
         };
         let tail = self.items.split_off(self.saved_len.min(self.items.len()));
         let edit = Edit::Loaded {
-            before: self.saved_len,
+            replaced: std::mem::take(&mut self.items),
             after: edited.len(),
             kept: tail.len(),
         };

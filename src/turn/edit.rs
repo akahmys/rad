@@ -14,16 +14,19 @@ use crate::transcript::{Edit, Transcript};
 /// words; `when` is Freehand's name for the point in the turn.
 pub(super) fn take_up_edit(
     transcript: &mut Transcript,
-    context: &TurnContext,
+    context: &mut TurnContext,
     when: &str,
 ) -> io::Result<()> {
     let note = match transcript.adopt_edit()? {
         Edit::None => return Ok(()),
         Edit::Loaded {
-            before,
+            replaced,
             after,
             kept,
         } => {
+            let before = replaced.len();
+            let new = transcript.items.get(..after).unwrap_or_default();
+            context.trace.edit(context.calls, when, &replaced, new)?;
             let fields =
                 json!({"when": when, "items_before": before, "items_after": after, "tail": kept});
             context
@@ -50,7 +53,7 @@ pub(super) fn take_up_edit(
 /// or, when the copy does not read, the error ends the turn.
 pub(super) fn revert(
     transcript: &mut Transcript,
-    context: &TurnContext,
+    context: &mut TurnContext,
     error: ProviderError,
 ) -> Result<(), TurnError> {
     if transcript.restore_last_good().is_err() {

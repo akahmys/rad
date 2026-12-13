@@ -13,12 +13,14 @@ use crate::bash::Bash;
 use crate::journal::Journal;
 use crate::responses;
 use crate::tests::{fake, scratch};
+use crate::trace::{Trace, trace_dir};
 use crate::transcript::Transcript;
 
-/// A session in the test's own directory whose transcript, saved as accepted, holds the
-/// person's message; commands run there, their outputs beside them.
+/// A session in `session/` under the test's own directory, its trace beside it, whose
+/// transcript, saved as accepted, holds the person's message; commands run there, their
+/// outputs beside them.
 pub(super) fn session(message: &str) -> (Transcript, TurnContext) {
-    let dir = scratch::dir();
+    let dir = scratch::dir().join("session");
     let (mut transcript, _) = Transcript::open(&dir).expect("a new session opens");
     transcript.items.push(responses::user(message));
     transcript.save(true).expect("the transcript is saved");
@@ -32,6 +34,7 @@ pub(super) fn session(message: &str) -> (Transcript, TurnContext) {
         interrupt: Arc::new(AtomicBool::new(false)),
         calls: 0,
         journal: Journal::new(&dir),
+        trace: Trace::open(&trace_dir(&dir)).expect("the trace opens"),
     };
     (transcript, context)
 }
@@ -231,5 +234,48 @@ fn the_journal_holds_each_turns_events_in_order() {
         Some(&json!(
             "{\"command\": \"printf hi\", \"description\": \"Print hi\"}"
         ))
+    );
+}
+
+/// Each call is traced beside the session, outside it: a request whose items are the
+/// last's and those added, and its response's output.
+#[test]
+fn each_call_is_traced_outside_the_session() {
+    let (mut transcript, mut context) = session("Print hi.");
+    let mut provider = fake::Scripted::new(include_str!("bash_echo.json"));
+    run_turn(&mut provider, &mut transcript, &mut context, 10).expect("the turn ran");
+    let trace = trace_dir(&context.outputs);
+    assert_eq!(trace, context.outputs.with_file_name(".session.trace"));
+    let text = std::fs::read_to_string(trace.join("requests.jsonl")).expect("the trace is read");
+    let lines: Vec<Value> = text
+        .lines()
+        .map(|l| serde_json::from_str(l).expect("a line is JSON"))
+        .collect();
+    let shape: Vec<(Value, Value, Value)> = lines
+        .iter()
+        .map(|l| (l["kind"].clone(), l["keep"].clone(), l["items"].clone()))
+        .collect();
+    let request = |keep: u64, items: u64| (json!("request"), json!(keep), json!(items));
+    let response = (json!("response"), Value::Null, Value::Null);
+    assert_eq!(
+        shape,
+        vec![request(0, 1), response.clone(), request(1, 3), response]
+    );
+    let output = lines
+        .get(1)
+        .and_then(|l| l["output"].as_array())
+        .expect("the output is traced");
+    assert_eq!(
+        lines.get(1).map(|l| (&l["ok"], &l["status"])),
+        Some((&json!(true), &json!("completed")))
+    );
+    let key = output
+        .first()
+        .and_then(Value::as_str)
+        .expect("an item is traced by its key");
+    let blobs = std::fs::read_to_string(trace.join("blobs.jsonl")).expect("the blobs are read");
+    assert!(
+        blobs.contains(&format!("{{\"h\":\"{key}\",\"v\":{{")),
+        "{key}"
     );
 }

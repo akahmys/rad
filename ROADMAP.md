@@ -25,14 +25,14 @@ not a log; history is in git.
   passed on the clean tree, and `selftest.py` tries every script's check, 42
   cases, the exceptions named in §2.
 - **Pushed**: `main` at `03a758a`, 2026-12-13.
-- **Phase 79 so far**: AWU 1022 to 1028 are done, each with its result in §2
+- **Phase 79 so far**: AWU 1022 to 1029 are done, each with its result in §2
   and its decisions in ADR-0011, 0012 and 0013's 2026-12-13 amendments. `rad`
   is a library and its binary; the transcript is JSON in the provider's
   format; the loop runs `bash` as Freehand's, against a scripted fake
   provider in the tests; the loop keeps the transcript and its last-good copy as
-  Freehand's, an edit's rejection recognised only by HTTP 400 so far, and appends
-  its events to the journal. The external dependencies are `serde_json` and
-  `rustix`, each approved by the human. Not yet: a real provider and the
+  Freehand's, an edit's rejection recognised only by HTTP 400 so far, appends
+  its events to the journal, and traces each call outside the session. The external dependencies are `serde_json`,
+  `rustix` and `sha2`, each approved by the human. Not yet: a real provider and the
   tool's schema it sends, and `rad` in `UNTRUSTED_INPUT` with its fuzz target.
 - **Next**: the next unit of §2's Phase 79, not yet written as an AWU.
 - **Unresolved problems**: how a release is distributed, open in ADR-0008's
@@ -192,6 +192,17 @@ these near completion (PLANNING.md §1).
       first's, and fails with the file truncated in place of appended to.
       **Result**: `turn::tests::the_journal_holds_each_turns_events_in_order`
       passes, and failed with the file truncated
+- [x] AWU 1029: the history's fourth layer, the call trace, as Freehand's
+      `calltrace.py` (read in full, 67a9683): `blobs.jsonl`, each distinct
+      JSON value once under the SHA-256 of its JSON, with `sha2`, the human's
+      approval (Rule 20); `requests.jsonl`, each request as the items it
+      keeps from the last and those it adds, its response, and each edit;
+      kept beside the session, outside every directory the model reads. The
+      request's frame holds only the items until the real provider. **DoD**:
+      a test rebuilds a request from the trace and matches its SHA-256, and
+      fails with the kept prefix miscounted. **Result**:
+      `trace::tests::a_request_is_rebuilt_from_the_trace` passes, and failed
+      with the kept prefix counted one too many
 - [ ] The terminal interface's unit reads Freehand's `ui.py` and `tui.py`
       in full first (the human's choice, 2026-12-13)
 - [ ] Providers, `bash` with a default timeout, the history as Freehand's four

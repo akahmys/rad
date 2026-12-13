@@ -257,3 +257,36 @@ the gate refused. Taking up and reverting an edit moved to `src/turn/edit.rs`,
 and AWU 1027's four tests of it to `src/turn/edit/tests.rs` with their
 scripts: the same tests, renamed `turn::edit::tests::...` in `test-list.txt`,
 and the revert test failed again with the revert taken out.
+
+## Amendment, 2026-12-13: the call trace, and `sha2`
+
+AWU 1029 built the history's fourth layer after Freehand's `calltrace.py`
+(ADR-0013's amendment of the same date). The trace keys each value by its
+SHA-256, which the standard library lacks; the human approved `sha2`
+(CODING.md Rule 20) over writing SHA-256 in `rad` or keying by something
+else. Without its default features its tree is `cfg-if`, `cpufeatures`,
+`digest` and theirs, none of which compiles C; `cargo deny check` passed.
+The human also chose to build the trace before the real provider, its
+request frame holding only the items until that provider gives the rest.
+
+What is Freehand's: the two files, their lines' fields, the place beside the
+session, a value stored once, a request as the items kept and added, the
+edit's keys, the outcome's fields that `rad` has, and continuing a trace
+opened again. What is not, and why:
+
+- A value's key is the SHA-256 of `serde_json`'s compact JSON, whose keys are
+  in alphabetical order; Freehand keeps a value's key order. The same item
+  may so have another key in each, which matters only to a reader of both.
+- A request's `sha` is of that JSON of the body; Freehand's is of the bytes
+  sent over HTTP. With a real provider they are to be the same bytes.
+- No `cache_points` (Claude), no notes (a reasoning summary, a refusal) and no
+  reader in production: nothing in `rad` makes or reads them yet. A revert is
+  not traced, as in Freehand.
+
+Shown: a request rebuilt from the trace matched its SHA-256 and failed with
+the kept prefix counted one too many; counted one too few, the rebuild still
+matches, since the list is the same, and the counts' own check fails. Storing
+a value once, the frame's hole, an edit's keys, continuing a trace, its place,
+the loop's edit and both outcomes each failed on a planted defect. Three of
+those passed every test at first — continuing past a shortened list, the
+loop's edit, and an output stored whole — until the tests checked them.

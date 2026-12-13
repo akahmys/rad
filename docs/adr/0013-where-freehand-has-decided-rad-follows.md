@@ -177,3 +177,16 @@ The human decided that `rad` follows Freehand on the one point that differs:
 command is killed with its process group on a timeout or an interrupt, and a
 long job is the model's to detach, as the tool's description tells it.
 ADR-0011's part 2 is replaced to that extent.
+
+## Amendment, 2026-12-13: `calltrace.py` read in full
+
+AWU 1029 read `src/freehand/runtime/calltrace.py` at 67a968330f37 in full,
+182 lines, SHA-256 `3c5a169fbcd62eae40617717a2c4673092ba7cf2116e92784066eac128b694f9`,
+and the calls to it in `agent.py`. The trace is beside the session, never in
+a directory the model reads: `blobs.jsonl`, each distinct JSON value once
+under the SHA-256 of its compact JSON, and `requests.jsonl`, each request as
+its frame, the items it keeps from the last request and those it adds, and
+the SHA-256 and length of the bytes sent, followed by its outcome; each edit
+as the keys it removed and added and the list after it; and notes such as a
+streamed reasoning summary or a refusal. Opened again, the trace continues.
+A `Reader` rebuilds any request and checks it against its SHA-256.

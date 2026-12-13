@@ -40,6 +40,7 @@ workspace = true
 [dependencies]
 rustix.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 
 [workspace]
 members = ["."]
@@ -49,3 +50,4 @@ members = ["."]
 [workspace.dependencies]
 rustix = { version = "1", features = ["process"] }   # killing a command's process group (ADR-0011)
 serde_json = "1.0.157"   # the transcript's items and the providers' responses (ADR-0013)
+sha2 = { version = "0.11.3", default-features = false }   # the call trace's keys, as Freehand's (ADR-0011)
