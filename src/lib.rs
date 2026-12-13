@@ -7,6 +7,7 @@
 pub mod bash;
 pub mod provider;
 pub mod responses;
+pub mod transcript;
 pub mod turn;
 
 #[cfg(test)]

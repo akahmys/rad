@@ -187,3 +187,21 @@ a signal's negated code, the refusals, the middle cut, and the read of an
 output past 4,000,000 bytes each failed on a planted defect. That last path
 had no test until a planted defect panicked on its subtraction, now
 saturating.
+
+## Amendment, 2026-12-13: the transcript and its last-good copy
+
+AWU 1026 built the history's first layer after Freehand's `save_transcript`,
+`load_transcript_if_edited`, `load_state` and the revert in `run_turn`: the
+same files, the same `{"items": [...]}` form, a bare list read too, the
+copy taken only from a save the service accepted with no edit waiting.
+
+One departure, in mechanism only: Freehand notices an edit by the file's
+SHA-256 differing from that of its last write; `rad` keeps the bytes last
+written and compares them, the same test without a hash or a dependency.
+
+Shown: an unreadable transcript opened from its copy, and failed with the
+transcript read in place of the copy; an edit kept the round's items after
+it, was not taken up twice, moved the copy only once accepted and was
+replaced by the copy when rejected, each failing on a planted defect. The
+loop does not call the layer yet: its notes to the model and the revert on a
+rejection belong with the next layer's unit.

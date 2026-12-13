@@ -8,7 +8,8 @@
 
 use std::path::PathBuf;
 
-/// `<target>/tmp`, then the test binary's crate, then the running test, made if missing.
+/// `<target>/tmp`, then the test binary's crate, then the running test, made empty: what
+/// an earlier run left there is removed, so that a test reads only what it wrote.
 ///
 /// A test binary is `<target>/<profile>/deps/<name>`, so `<target>` is three levels above
 /// it, and `<target>/tmp` is where cargo puts `CARGO_TARGET_TMPDIR` for the tests it does
@@ -27,6 +28,10 @@ pub(crate) fn dir() -> PathBuf {
         .name()
         .expect("scratch::dir is called on a test's own thread");
     let dir = target.join("tmp").join(krate).join(test.replace("::", "-"));
+    match std::fs::remove_dir_all(&dir) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => panic!("{}: {e}", dir.display()),
+        Ok(()) | Err(_) => {}
+    }
     std::fs::create_dir_all(&dir).expect("the test's directory is made");
     dir
 }

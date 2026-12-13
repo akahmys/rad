@@ -438,3 +438,12 @@ as a module twice fails `clippy::duplicate_mod`, found when AWU 1025's
 second test file included it. `src/scratch.rs` and `src/fake.rs` are declared
 once, by the library's `src/tests.rs`, and used by every test through
 `crate::tests`; TESTING.md T15 says so.
+
+## Amendment, 2026-12-13: a test's directory emptied
+
+`src/scratch.rs` made a test's directory if missing and left what an earlier
+run had written there. AWU 1026's tests found it: a run that broke
+`transcript.json` made the next run's test of the same name fail before it
+wrote anything. The helper now empties the directory when asked for it;
+`scratch_dir_is_the_tests_own` asks twice and failed with the emptying taken
+out.

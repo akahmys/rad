@@ -10,6 +10,13 @@ lib rad responses::tests::a_function_call_is_kept_and_listed
 lib rad responses::tests::reasoning_is_kept_only_with_its_encrypted_content
 lib rad responses::tests::the_reply_is_the_assistants_text
 lib rad tests::scratch_dir_is_the_tests_own
+lib rad transcript::tests::a_new_session_has_no_items
+lib rad transcript::tests::a_rejected_edit_is_replaced_by_the_copy
+lib rad transcript::tests::a_session_with_neither_file_readable_fails
+lib rad transcript::tests::an_edit_is_taken_up_with_the_rounds_items_after_it
+lib rad transcript::tests::an_unreadable_edit_keeps_the_items
+lib rad transcript::tests::an_unreadable_transcript_is_restored_from_the_last_good_copy
+lib rad transcript::tests::the_copy_moves_only_once_an_edit_is_accepted
 lib rad turn::tests::a_bash_call_runs_and_its_result_is_sent
 lib rad turn::tests::a_failed_call_ends_the_turn
 lib rad turn::tests::a_reply_without_a_tool_call_ends_the_turn

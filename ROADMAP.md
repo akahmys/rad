@@ -25,14 +25,15 @@ not a log; history is in git.
   passed on the clean tree, and `selftest.py` tries every script's check, 42
   cases, the exceptions named in §2.
 - **Pushed**: `main` at `03a758a`, 2026-12-13.
-- **Phase 79 so far**: AWU 1022 to 1025 are done, each with its result in §2
+- **Phase 79 so far**: AWU 1022 to 1026 are done, each with its result in §2
   and its decisions in ADR-0011, 0012 and 0013's 2026-12-13 amendments. `rad`
   is a library and its binary; the transcript is JSON in the provider's
   format; the loop runs `bash` as Freehand's, against a scripted fake
-  provider in the tests. The external dependencies are `serde_json` and
+  provider in the tests; the transcript and its last-good copy are kept as
+  Freehand's, not yet by the loop. The external dependencies are `serde_json` and
   `rustix`, each approved by the human. Not yet: a real provider and the
   tool's schema it sends, and `rad` in `UNTRUSTED_INPUT` with its fuzz target.
-- **Next**: AWU 1026 in §2.
+- **Next**: the next unit of §2's Phase 79, not yet written as an AWU.
 - **Unresolved problems**: how a release is distributed, open in ADR-0008's
   2026-12-12 amendment and needed before 0.11.0. Whether `PLANNING.md`'s
   procedural rules are cut to what a check holds or the human decides
@@ -164,9 +165,12 @@ these near completion (PLANNING.md §1).
       `bash::tests::a_timeout_kills_the_group_and_leaves_no_descendant`
       passes, and failed with the leader alone killed and with no group of
       its own
-- [ ] AWU 1026: the history's first layer, the editable transcript, and its
+- [x] AWU 1026: the history's first layer, the editable transcript, and its
       last-good copy. **DoD**: a test restores an unreadable transcript from
-      the copy
+      the copy. **Result**:
+      `transcript::tests::an_unreadable_transcript_is_restored_from_the_last_good_copy`
+      passes, and failed with the transcript read in place of the copy; the
+      loop does not call the layer yet
 - [ ] The terminal interface's unit reads Freehand's `ui.py` and `tui.py`
       in full first (the human's choice, 2026-12-13)
 - [ ] Providers, `bash` with a default timeout, the history as Freehand's four

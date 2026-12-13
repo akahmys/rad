@@ -8,7 +8,8 @@ pub(crate) mod scratch;
 
 /// A file written in the test's directory is read back from it, and the directory is this
 /// test's own: named after it, under `<target>/tmp`, `<target>` being the directory that
-/// holds cargo's `CACHEDIR.TAG`, which a profile's directory does not.
+/// holds cargo's `CACHEDIR.TAG`, which a profile's directory does not. Asked for again, it
+/// is emptied, so that a run never reads what an earlier one left.
 #[test]
 fn scratch_dir_is_the_tests_own() {
     let dir = scratch::dir();
@@ -28,4 +29,6 @@ fn scratch_dir_is_the_tests_own() {
         .nth(3)
         .expect("the directory is three levels below the target");
     assert!(target.join("CACHEDIR.TAG").is_file(), "{}", dir.display());
+    assert_eq!(scratch::dir(), dir);
+    assert!(!file.exists(), "what an earlier run left is removed");
 }
