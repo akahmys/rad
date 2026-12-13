@@ -13,15 +13,21 @@ One package, `rad`, in the workspace root: a library and the binary that runs it
 binary's `main` does nothing yet.
 
 - **The transcript** is a list of JSON items in the format of the provider's API, as
-  Freehand keeps it; `serde_json` is the one external dependency.
+  Freehand keeps it; `serde_json` and `rustix` are the external dependencies.
 - **`responses`** is the OpenAI Responses API's format: a person's message, a tool's
   result, and the digest of a response — the items it adds, the tool calls it asks for,
   and its text.
 - **`provider`** is what a service is asked: `Provider::send`, the next response to the
   whole transcript, or a `ProviderError` with the HTTP status, 0 when nothing answered.
+- **`bash`** is the model's one tool, as Freehand's: `bash -lc` in a process group of
+  its own, stdin closed, stdout and stderr to a file, killed with its group by
+  `rustix` on its timeout (the call's, or 120 s) or on an interrupt. The result is the
+  output, its middle cut past 40,000 characters, and `[exit N, T s]` or `[killed after
+  N s timeout]`. A job the model detaches outlives the command.
 - **`turn`** is the loop: `run_turn` calls the model until it replies without a tool
-  call, at most `max_calls` times. It has no tool yet: a call is answered `unknown tool
-  <name>`.
+  call, at most `max_calls` times, and runs each tool call in order; a tool other than
+  `bash` is answered `unknown tool <name>`. An interrupt ends the turn and gives every
+  open call the interrupted result.
 
 The tests run the loop against a scripted fake provider, `src/fake.rs`, which replays a
 committed script and keeps what it was sent; each test writes only under the directory

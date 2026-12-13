@@ -164,3 +164,26 @@ never ending on a reply. `tests.py` failed on the first `src/lib.rs`: its
 member names were shadowed by a test list in the one path a library takes,
 never run before; renaming the inner variable fixed it, and the scratch test's
 line moved from `bin rad` to `lib rad`.
+
+## Amendment, 2026-12-13: `bash`, and killing a process group
+
+AWU 1025 built `bash` as Freehand's `tool_bash`. The standard library has no
+`killpg`, and calling it directly needs `unsafe`, which Rule 4 forbids; the
+human approved `rustix` (CODING.md Rule 20), whose `kill_process_group` is
+safe to call. Its tree on this machine is `bitflags`, `errno` and `libc`, none
+of which compiles C; `cargo deny check` passed.
+
+One departure from Freehand, in mechanism only: Freehand starts each command
+in a session of its own (`start_new_session`); `rad` starts it in a process
+group of its own (`process_group(0)`), since making a session needs `unsafe`
+too. What the session gave is kept: the group is killed whole, and with stdin
+closed and the group not in the terminal's foreground, a Ctrl-C at the
+terminal does not reach the command.
+
+Shown: a command past its timeout returned within four seconds with a
+background child gone, and failed with only the group's leader killed and
+with no group of its own; the default timeout, an interrupt, the exit code and
+a signal's negated code, the refusals, the middle cut, and the read of an
+output past 4,000,000 bytes each failed on a planted defect. That last path
+had no test until a planted defect panicked on its subtraction, now
+saturating.

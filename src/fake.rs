@@ -1,5 +1,5 @@
-//! The scripted fake provider (ADR-0012), included by `#[path]` into each `tests.rs` that
-//! runs the loop: it answers with the responses of a committed script, in order, and keeps
+//! The scripted fake provider (ADR-0012), declared once by the crate root's `tests.rs` and
+//! used by every test that runs the loop: it answers with the responses of a committed script, in order, and keeps
 //! every transcript it was sent, so that a test gives the same output on every run.
 
 use std::collections::VecDeque;

@@ -25,22 +25,14 @@ not a log; history is in git.
   passed on the clean tree, and `selftest.py` tries every script's check, 42
   cases, the exceptions named in §2.
 - **Pushed**: `main` at `03a758a`, 2026-12-13.
-- **Done**: AWU 1022 — Freehand's `agent.py` read in full at `67a9683`
-  (ADR-0013's 2026-12-13 amendment). The human decided that `rad` neither
-  detaches a command nor kills commands at exit, as Freehand; AWU 1025 is
-  restated to it.
-- **Done**: AWU 1023 — §3's question 6 answered, the human's choice: each
-  test writes under `<target>/tmp/<crate>/<test>`, `<target>` found from the
-  test binary; `src/scratch.rs` and its first test (ADR-0012's sixteenth
-  amendment).
-- **Done**: AWU 1024 — `rad` is a library and the binary that runs it, the
-  human's choice; the transcript is JSON in the provider's format with
-  `serde_json`, the human's approval (Rule 20); the Responses format, the
-  provider's type, the loop and the scripted fake provider, 8 tests. `tests.py`
-  failed on the first `src/lib.rs`, a name shadowed in the path never run
-  before, and was fixed (ADR-0011's 2026-12-13 amendment). The crate does
-  not yet list itself in `UNTRUSTED_INPUT`; its fuzz target is Phase 79's.
-- **Next**: AWU 1025, then 1026 in §2.
+- **Phase 79 so far**: AWU 1022 to 1025 are done, each with its result in §2
+  and its decisions in ADR-0011, 0012 and 0013's 2026-12-13 amendments. `rad`
+  is a library and its binary; the transcript is JSON in the provider's
+  format; the loop runs `bash` as Freehand's, against a scripted fake
+  provider in the tests. The external dependencies are `serde_json` and
+  `rustix`, each approved by the human. Not yet: a real provider and the
+  tool's schema it sends, and `rad` in `UNTRUSTED_INPUT` with its fuzz target.
+- **Next**: AWU 1026 in §2.
 - **Unresolved problems**: how a release is distributed, open in ADR-0008's
   2026-12-12 amendment and needed before 0.11.0. Whether `PLANNING.md`'s
   procedural rules are cut to what a check holds or the human decides
@@ -164,11 +156,14 @@ these near completion (PLANNING.md §1).
       passes, and fails when one character of its script changes. **Result**:
       `turn::tests::a_reply_without_a_tool_call_ends_the_turn` passes, and
       failed with the reply's text or a message's id changed in its script
-- [ ] AWU 1025: `bash` as Freehand's (ADR-0013's 2026-12-13 amendment): a
+- [x] AWU 1025: `bash` as Freehand's (ADR-0013's 2026-12-13 amendment): a
       default timeout of 120 s, each command in a session of its own, killed
       with its process group on a timeout or an interrupt, its output in a
       file and cut in the middle past 40,000 characters. **DoD**: a test
-      shows a timeout leaves no descendant, and fails with the kill taken out
+      shows a timeout leaves no descendant, and fails with the kill taken out. **Result**:
+      `bash::tests::a_timeout_kills_the_group_and_leaves_no_descendant`
+      passes, and failed with the leader alone killed and with no group of
+      its own
 - [ ] AWU 1026: the history's first layer, the editable transcript, and its
       last-good copy. **DoD**: a test restores an unreadable transcript from
       the copy

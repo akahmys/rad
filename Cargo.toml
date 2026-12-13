@@ -38,6 +38,7 @@ version = "0.10.0"
 workspace = true
 
 [dependencies]
+rustix.workspace = true
 serde_json.workspace = true
 
 [workspace]
@@ -46,4 +47,5 @@ members = ["."]
 # Every external dependency, declared once and inherited (Rule 20), each approved by the
 # human before it was added.
 [workspace.dependencies]
+rustix = { version = "1", features = ["process"] }   # killing a command's process group (ADR-0011)
 serde_json = "1.0.157"   # the transcript's items and the providers' responses (ADR-0013)

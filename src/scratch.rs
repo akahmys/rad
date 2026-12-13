@@ -1,6 +1,6 @@
-//! The running test's own directory for the files it writes (TESTING.md T15), included by
-//! `#[path]` into every `tests.rs` that writes one, so that tests run in parallel never
-//! share a file. No other file names `CARGO_TARGET_TMPDIR` or calls `temp_dir(`
+//! The running test's own directory for the files it writes (TESTING.md T15), declared
+//! once by the crate root's `tests.rs` and used by every test that writes, so that tests
+//! run in parallel never share a file. No other file names `CARGO_TARGET_TMPDIR` or calls `temp_dir(`
 //! (`scripts/audit/source.py`).
 //!
 //! After brodo's, which reads `CARGO_TARGET_TMPDIR`. Cargo sets none for the unit tests in

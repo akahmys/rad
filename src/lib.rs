@@ -4,6 +4,7 @@
 //! the format of the provider's API, as Freehand keeps it (ADR-0013); `responses` is the
 //! first such format, `provider` what a service is asked, and `turn` the loop.
 
+pub mod bash;
 pub mod provider;
 pub mod responses;
 pub mod turn;

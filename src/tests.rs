@@ -1,7 +1,10 @@
-//! Tests of the crate root, and of the test helper `scratch.rs` it includes.
+//! Tests of the crate root, and the test helpers every module's tests use, declared once
+//! here, since a file loaded as a module twice fails `clippy::duplicate_mod`.
 
+#[path = "fake.rs"]
+pub(crate) mod fake;
 #[path = "scratch.rs"]
-mod scratch;
+pub(crate) mod scratch;
 
 /// A file written in the test's directory is read back from it, and the directory is this
 /// test's own: named after it, under `<target>/tmp`, `<target>` being the directory that

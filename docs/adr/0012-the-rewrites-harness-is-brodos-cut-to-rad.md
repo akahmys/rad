@@ -429,3 +429,12 @@ holds the directory's name and its `<target>` by the `CACHEDIR.TAG` there; it
 failed with the directory taken two levels above the binary, with one
 directory shared by every test, and without the crate's name. T15's check
 failed on `temp_dir(` in `src/tests.rs` and passed it in `src/scratch.rs`.
+
+## Amendment, 2026-12-13: the test helpers declared once
+
+brodo includes its scratch helper by `#[path]` into each integration test,
+each a crate of its own. In `rad` the tests are one crate, and a file loaded
+as a module twice fails `clippy::duplicate_mod`, found when AWU 1025's
+second test file included it. `src/scratch.rs` and `src/fake.rs` are declared
+once, by the library's `src/tests.rs`, and used by every test through
+`crate::tests`; TESTING.md T15 says so.
