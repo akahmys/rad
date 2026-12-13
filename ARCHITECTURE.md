@@ -52,9 +52,15 @@ binary's `main` does nothing yet.
   the items it keeps from the last and those it adds, and the SHA-256 and length of its
   body, then its outcome, and each edit as the keys it removed and added. The frame
   holds only the items until a real provider sends more.
+- **`meter`** counts each response's tokens and prices them from Freehand's table
+  (`meter/prices.rs`, written from its source by a script), at the long rates past a
+  model's threshold, or takes the cost the service reports; a model with neither shows
+  no cost from then on. The loop adds its status line as a note after each response
+  that is not interrupted, and stops a turn once the cost reaches `max_cost_usd`. Its
+  settings are passed in, and its totals live only as long as the process.
 
 The tests run the loop against a scripted fake provider, `src/fake.rs`, which replays a
-committed script and keeps what it was sent; each test writes only under the directory
+committed script and keeps what it was sent, in a session `src/fixture.rs` gives them; each test writes only under the directory
 `src/scratch.rs` gives it, emptied when the test asks for it.
 
 ## 2. The directories

@@ -290,3 +290,37 @@ a value once, the frame's hole, an edit's keys, continuing a trace, its place,
 the loop's edit and both outcomes each failed on a planted defect. Three of
 those passed every test at first — continuing past a shortened list, the
 loop's edit, and an output stored whole — until the tests checked them.
+
+## Amendment, 2026-12-13: the meter
+
+AWU 1030 built the meter after Freehand's `account`, `status_line` and
+`base_model`: each response's tokens counted, priced at the plain, cached and
+cache-write rates, at the long rates past the model's threshold, or the
+service's reported cost taken; the status line, in Freehand's words, a note
+after each response the person did not interrupt; a turn stopped once the
+cost reaches `max_cost_usd`, a cap of 0 being none, as Freehand's falsy
+setting. The price table is Freehand's 52 entries, written into
+`src/meter/prices.rs` by a script from its source, and compared with it by
+a second script: the same models, rates, thresholds and order (Freehand is
+MIT licensed, ADR-0014). The table stands before the two functions that
+build its rows, since `source.py` counts every line after a function as its
+body and took the rows for a recursive call.
+
+What waits, and why: the settings are passed in until `config.json` exists;
+the totals are not written to `.state/meta.json`, so a restart counts from
+nothing, until the unit that keeps the session's state; prices synced into
+`models.json` by `freehand models --sync` are not read. The journal's
+`model_call` gained the tokens, the cost rounded to six places, the model and
+the response's `incomplete_details`, but not Freehand's request number or
+latency, which the trace holds. Python rounds half to even and Rust half away
+from zero, which can differ in the last place of a rounded cost.
+
+Shown: a call of 300,000 input tokens priced at the long rates and the turn
+stopped before its next call failed with the threshold ignored and with the
+cap unchecked; the cache's rates, an unknown price, the reported cost, the
+cap's value and its 0, the last context, the status line's switch and a
+table entry each failed on a planted defect.
+
+The loop's tests outgrew `src/turn/tests.rs`; their session and readers moved
+to `src/fixture.rs`, declared once by `src/tests.rs` beside the fake
+provider, as ADR-0012's amendment on the test helpers has it.

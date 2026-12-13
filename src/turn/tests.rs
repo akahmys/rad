@@ -1,85 +1,20 @@
 //! The loop against the scripted fake provider, end to end.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use serde_json::json;
+use serde_json::{Value, json};
 
-use serde_json::Value;
-
-use super::{INTERRUPTED, TurnContext, TurnEnd, TurnError, run_turn};
-use crate::bash::Bash;
-use crate::journal::Journal;
+use super::{INTERRUPTED, TurnEnd, TurnError, run_turn};
 use crate::responses;
-use crate::tests::{fake, scratch};
-use crate::trace::{Trace, trace_dir};
-use crate::transcript::Transcript;
-
-/// A session in `session/` under the test's own directory, its trace beside it, whose
-/// transcript, saved as accepted, holds the person's message; commands run there, their
-/// outputs beside them.
-pub(super) fn session(message: &str) -> (Transcript, TurnContext) {
-    let dir = scratch::dir().join("session");
-    let (mut transcript, _) = Transcript::open(&dir).expect("a new session opens");
-    transcript.items.push(responses::user(message));
-    transcript.save(true).expect("the transcript is saved");
-    let context = TurnContext {
-        bash: Bash {
-            workdir: dir.clone(),
-            default_timeout_s: 120,
-            output_max_chars: 40_000,
-        },
-        outputs: dir.clone(),
-        interrupt: Arc::new(AtomicBool::new(false)),
-        calls: 0,
-        journal: Journal::new(&dir),
-        trace: Trace::open(&trace_dir(&dir)).expect("the trace opens"),
-    };
-    (transcript, context)
-}
-
-/// What the `n`th call sent, from its `i`th item on.
-pub(super) fn sent(provider: &fake::Scripted, n: usize, i: usize) -> &[Value] {
-    provider
-        .sent
-        .get(n)
-        .and_then(|items| items.get(i..))
-        .expect("the call was made")
-}
-
-/// The journal's lines, each as JSON.
-pub(super) fn journal(context: &TurnContext) -> Vec<Value> {
-    let text = std::fs::read_to_string(context.journal.path()).expect("the journal is read");
-    text.lines()
-        .map(|line| serde_json::from_str(line).expect("a line is JSON"))
-        .collect()
-}
-
-/// The journal's events, as `(turn, kind)`.
-pub(super) fn events(context: &TurnContext) -> Vec<(u64, String)> {
-    journal(context)
-        .iter()
-        .map(|e| {
-            (
-                e["turn"].as_u64().unwrap_or(0),
-                e["kind"].as_str().unwrap_or("").to_owned(),
-            )
-        })
-        .collect()
-}
-
-/// A note to the model holding `text`.
-pub(super) fn is_note(item: &Value, text: &str) -> bool {
-    item.get("role").and_then(Value::as_str) == Some("developer")
-        && item
-            .pointer("/content/0/text")
-            .and_then(Value::as_str)
-            .is_some_and(|t| t.contains(text))
-}
+use crate::tests::fake;
+use crate::tests::fixture::{events, is_note, journal, session};
+use crate::trace::trace_dir;
 
 /// One call, one reply: the turn ends with the script's text, the transcript holds the
-/// person's message and the assistant's, and the service was sent the message alone.
+/// person's message, the assistant's and the status line, and the service was sent the
+/// message alone.
 #[test]
 fn a_reply_without_a_tool_call_ends_the_turn() {
     let mut provider = fake::Scripted::new(include_str!("one_reply.json"));
@@ -87,13 +22,21 @@ fn a_reply_without_a_tool_call_ends_the_turn() {
     let end = run_turn(&mut provider, &mut transcript, &mut context, 10);
     assert_eq!(end.ok(), Some(TurnEnd::Replied("Hello.".to_owned())));
     assert_eq!(
-        transcript.items,
-        vec![
-            json!({"type": "message", "role": "user",
+        transcript.items.get(..2),
+        Some(
+            &[
+                json!({"type": "message", "role": "user",
                    "content": [{"type": "input_text", "text": "Say hello."}]}),
-            json!({"type": "message", "role": "assistant", "id": "msg_1",
+                json!({"type": "message", "role": "assistant", "id": "msg_1",
                    "content": [{"type": "output_text", "text": "Hello.", "annotations": []}]}),
-        ]
+            ][..]
+        )
+    );
+    let line = "[harness] turn 1 | context 12 tokens | total in 12 (cached 0) out 3 | $0.00 | 0.";
+    assert!(
+        transcript.items.get(2).is_some_and(|n| is_note(n, line)),
+        "{:?}",
+        transcript.items.get(2)
     );
     assert_eq!(provider.sent, vec![vec![responses::user("Say hello.")]]);
 }
@@ -259,7 +202,7 @@ fn each_call_is_traced_outside_the_session() {
     let response = (json!("response"), Value::Null, Value::Null);
     assert_eq!(
         shape,
-        vec![request(0, 1), response.clone(), request(1, 3), response]
+        vec![request(0, 1), response.clone(), request(1, 4), response]
     );
     let output = lines
         .get(1)
@@ -277,5 +220,31 @@ fn each_call_is_traced_outside_the_session() {
     assert!(
         blobs.contains(&format!("{{\"h\":\"{key}\",\"v\":{{")),
         "{key}"
+    );
+}
+
+/// A call past the long-context threshold is priced at the long rates, which the status
+/// line shows, and a cost past `max_cost_usd` stops the turn before the next call.
+#[test]
+fn a_long_call_is_priced_long_and_the_cap_stops_the_turn() {
+    let mut provider = fake::Scripted::new(include_str!("costly.json"));
+    let (mut transcript, mut context) = session("Spend.");
+    context.meter.settings.max_cost_usd = Some(5.0);
+    let end = run_turn(&mut provider, &mut transcript, &mut context, 10);
+    assert_eq!(end.ok(), Some(TurnEnd::StoppedMaxCost));
+    assert_eq!(provider.sent.len(), 1);
+    let line = "[harness] turn 1 | context 300,000 tokens | total in 300,000 (cached 0) out 2,000 | $6.15 | ";
+    assert!(
+        transcript.items.last().is_some_and(|n| is_note(n, line)),
+        "{:?}",
+        transcript.items.last()
+    );
+    let call = journal(&context)
+        .into_iter()
+        .find(|e| e["kind"] == "model_call")
+        .expect("journaled");
+    assert_eq!(
+        (&call["input_tokens"], &call["cost_usd"]),
+        (&json!(300_000), &json!(6.15))
     );
 }

@@ -3,6 +3,8 @@
 
 #[path = "fake.rs"]
 pub(crate) mod fake;
+#[path = "fixture.rs"]
+pub(crate) mod fixture;
 #[path = "scratch.rs"]
 pub(crate) mod scratch;
 

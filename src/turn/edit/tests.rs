@@ -5,8 +5,8 @@ use serde_json::{Value, json};
 
 use crate::responses;
 use crate::tests::fake;
+use crate::tests::fixture::{events, is_note, journal, sent, session};
 use crate::trace::trace_dir;
-use crate::turn::tests::{events, is_note, journal, sent, session};
 use crate::turn::{TurnEnd, TurnError, run_turn};
 
 /// An edit `bash` makes during a turn is taken up before the next call, the turn's items

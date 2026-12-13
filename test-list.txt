@@ -7,6 +7,12 @@ lib rad bash::tests::the_default_timeout_applies_when_the_call_gives_none
 lib rad bash::tests::the_middle_of_a_long_output_is_cut
 lib rad bash::tests::the_result_is_the_output_and_the_exit_code
 lib rad journal::tests::an_event_is_one_line_appended
+lib rad meter::tests::a_models_own_name_is_found
+lib rad meter::tests::an_unknown_price_shows_no_cost
+lib rad meter::tests::counts_are_grouped_by_thousands
+lib rad meter::tests::the_cache_is_priced_at_its_rates
+lib rad meter::tests::the_cap_is_reached_at_its_value
+lib rad meter::tests::the_settings_override_the_table
 lib rad responses::tests::a_function_call_is_kept_and_listed
 lib rad responses::tests::reasoning_is_kept_only_with_its_encrypted_content
 lib rad responses::tests::the_reply_is_the_assistants_text
@@ -30,6 +36,7 @@ lib rad turn::edit::tests::an_edit_through_bash_is_taken_up_with_a_note
 lib rad turn::edit::tests::an_unreadable_edit_is_reported_to_the_model
 lib rad turn::tests::a_bash_call_runs_and_its_result_is_sent
 lib rad turn::tests::a_failed_call_ends_the_turn
+lib rad turn::tests::a_long_call_is_priced_long_and_the_cap_stops_the_turn
 lib rad turn::tests::a_reply_without_a_tool_call_ends_the_turn
 lib rad turn::tests::an_interrupt_ends_the_turn_and_closes_the_open_calls
 lib rad turn::tests::an_unknown_tool_is_answered_and_the_model_called_again

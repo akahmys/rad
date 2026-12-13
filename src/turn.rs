@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 
 use crate::bash::{Bash, Ran};
 use crate::journal::Journal;
+use crate::meter::Meter;
 use crate::provider::{Provider, ProviderError};
 use crate::responses::{self, Call};
 use crate::trace::Trace;
@@ -37,6 +38,8 @@ pub struct TurnContext {
     pub journal: Journal,
     /// Where each request and response is kept whole, outside the model's directories.
     pub trace: Trace,
+    /// Each response's tokens and cost, and the status line.
+    pub meter: Meter,
 }
 
 /// How a turn ended.
@@ -49,6 +52,8 @@ pub enum TurnEnd {
     StoppedMaxCalls,
     /// The person interrupted it; every open tool call got [`INTERRUPTED`].
     Interrupted,
+    /// The session's cost reached `max_cost_usd`, Freehand's `stopped_max_cost`.
+    StoppedMaxCost,
 }
 
 /// Why a turn failed.
@@ -99,6 +104,9 @@ pub fn run_turn(
                 .write(context.calls, "interrupt", json!({}))?;
             return Ok(TurnEnd::Interrupted);
         }
+        if context.meter.over_cap() {
+            return Ok(TurnEnd::StoppedMaxCost);
+        }
         take_up_edit(transcript, context, "before the call")?;
         context.calls += 1;
         let response = match send(provider, transcript, context)? {
@@ -111,31 +119,44 @@ pub fn run_turn(
         };
         transcript.accepted();
         let digest = responses::digest(&response);
-        context.journal.write(
-            context.calls,
-            "model_call",
-            json!({"status": response.get("status")}),
-        )?;
-        if !digest.reply.is_empty() {
-            context
-                .journal
-                .write(context.calls, "assistant", json!({"text": digest.reply}))?;
-        }
+        account(&response, &digest.reply, context)?;
         transcript.items.extend(digest.items);
         let interrupted = run_tools(&digest.calls, transcript, context)?;
         take_up_edit(transcript, context, "mid-turn")?;
-        transcript.save(true)?;
         if interrupted {
+            transcript.save(true)?;
             context
                 .journal
                 .write(context.calls, "interrupt", json!({}))?;
             return Ok(TurnEnd::Interrupted);
         }
+        if context.meter.settings.status_line {
+            let line = context.meter.status_line(context.calls);
+            transcript.items.push(responses::note(&line));
+        }
+        transcript.save(true)?;
         if digest.calls.is_empty() {
             return Ok(TurnEnd::Replied(digest.reply));
         }
     }
     Ok(TurnEnd::StoppedMaxCalls)
+}
+
+/// Counts and prices a response, and journals it and its reply.
+fn account(response: &Value, reply: &str, context: &mut TurnContext) -> io::Result<()> {
+    let used = context.meter.account(response);
+    let fields = json!({"model": response.get("model"), "request_model": context.meter.settings.model,
+        "status": response.get("status"), "input_tokens": used.input, "cached_tokens": used.cached,
+        "cache_write_tokens": used.cache_write, "output_tokens": used.output,
+        "reasoning_tokens": used.reasoning, "cost_usd": used.cost_usd.map(|c| (c * 1e6).round() / 1e6),
+        "incomplete": response.get("incomplete_details")});
+    context.journal.write(context.calls, "model_call", fields)?;
+    if !reply.is_empty() {
+        context
+            .journal
+            .write(context.calls, "assistant", json!({"text": reply}))?;
+    }
+    Ok(())
 }
 
 /// Sends the transcript, tracing the request and its outcome; the outer error is the

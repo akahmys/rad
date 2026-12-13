@@ -25,13 +25,14 @@ not a log; history is in git.
   passed on the clean tree, and `selftest.py` tries every script's check, 42
   cases, the exceptions named in §2.
 - **Pushed**: `main` at `03a758a`, 2026-12-13.
-- **Phase 79 so far**: AWU 1022 to 1029 are done, each with its result in §2
+- **Phase 79 so far**: AWU 1022 to 1030 are done, each with its result in §2
   and its decisions in ADR-0011, 0012 and 0013's 2026-12-13 amendments. `rad`
   is a library and its binary; the transcript is JSON in the provider's
   format; the loop runs `bash` as Freehand's, against a scripted fake
   provider in the tests; the loop keeps the transcript and its last-good copy as
   Freehand's, an edit's rejection recognised only by HTTP 400 so far, appends
-  its events to the journal, and traces each call outside the session. The external dependencies are `serde_json`,
+  its events to the journal, traces each call outside the session, and meters each response, its
+  totals not yet kept across a restart. The external dependencies are `serde_json`,
   `rustix` and `sha2`, each approved by the human. Not yet: a real provider and the
   tool's schema it sends, and `rad` in `UNTRUSTED_INPUT` with its fuzz target.
 - **Next**: the next unit of §2's Phase 79, not yet written as an AWU.
@@ -203,6 +204,16 @@ these near completion (PLANNING.md §1).
       fails with the kept prefix miscounted. **Result**:
       `trace::tests::a_request_is_rebuilt_from_the_trace` passes, and failed
       with the kept prefix counted one too many
+- [x] AWU 1030: the meter, as Freehand's `account` and `status_line`: each
+      response's tokens counted and priced from Freehand's table, a request
+      past its long-context threshold at the long rates; the status line a
+      note after each response that runs on; `max_cost_usd` stopping the
+      turn. The settings are passed in until `config.json` exists, and the
+      totals are not yet kept across a restart. **DoD**: a test prices a
+      scripted call past the threshold and stops the next at the cap, and
+      fails with the threshold ignored. **Result**:
+      `turn::tests::a_long_call_is_priced_long_and_the_cap_stops_the_turn`
+      passes, and failed with the threshold ignored and with the cap unchecked
 - [ ] The terminal interface's unit reads Freehand's `ui.py` and `tui.py`
       in full first (the human's choice, 2026-12-13)
 - [ ] Providers, `bash` with a default timeout, the history as Freehand's four
