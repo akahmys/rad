@@ -19,7 +19,11 @@ lib rad transcript::tests::an_unreadable_transcript_is_restored_from_the_last_go
 lib rad transcript::tests::the_copy_moves_only_once_an_edit_is_accepted
 lib rad turn::tests::a_bash_call_runs_and_its_result_is_sent
 lib rad turn::tests::a_failed_call_ends_the_turn
+lib rad turn::tests::a_rejected_edit_is_reverted_with_a_note
+lib rad turn::tests::a_rejection_with_no_edit_ends_the_turn
 lib rad turn::tests::a_reply_without_a_tool_call_ends_the_turn
+lib rad turn::tests::an_edit_through_bash_is_taken_up_with_a_note
 lib rad turn::tests::an_interrupt_ends_the_turn_and_closes_the_open_calls
 lib rad turn::tests::an_unknown_tool_is_answered_and_the_model_called_again
+lib rad turn::tests::an_unreadable_edit_is_reported_to_the_model
 lib rad turn::tests::the_turn_stops_after_max_calls

@@ -1,8 +1,9 @@
 //! One turn of the loop: the model is called, and the tools it asks for run, until it
 //! replies without a tool call. After Freehand's `run_turn` and `interrupted`
-//! (`runtime/agent.py`, 67a9683), so far without notes, edits or the meter (ROADMAP.md,
+//! (`runtime/agent.py`, 67a9683), so far without the meter or the other notes (ROADMAP.md,
 //! Phase 79).
 
+use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -12,6 +13,7 @@ use serde_json::Value;
 use crate::bash::{Bash, Ran};
 use crate::provider::{Provider, ProviderError};
 use crate::responses::{self, Call};
+use crate::transcript::{Edit, Transcript};
 
 /// The result an open tool call gets when the person interrupts the turn.
 pub const INTERRUPTED: &str = "[interrupted by the user before this finished]";
@@ -41,42 +43,135 @@ pub enum TurnEnd {
     Interrupted,
 }
 
-/// Calls the model with `items` and appends what it answers, and runs the tools it asks
-/// for in order, until it replies without a tool call, at most `max_calls` times.
+/// Why a turn failed.
+#[derive(Debug)]
+pub enum TurnError {
+    /// A call to the model failed and was not one `rad` recovers from.
+    Provider(ProviderError),
+    /// Reading or writing the transcript failed.
+    Io(io::Error),
+}
+
+impl std::fmt::Display for TurnError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Provider(e) => write!(f, "{e}"),
+            Self::Io(e) => write!(f, "the transcript could not be kept: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for TurnError {}
+
+impl From<io::Error> for TurnError {
+    fn from(e: io::Error) -> Self {
+        Self::Io(e)
+    }
+}
+
+/// Calls the model with the transcript and appends what it answers, and runs the tools it
+/// asks for in order, until it replies without a tool call, at most `max_calls` times. An
+/// edit of the file is taken up before each call and after the tools, and the transcript
+/// is saved after each response.
 ///
 /// # Errors
 ///
-/// The [`ProviderError`] of a call that failed; `items` keep what was appended before it.
+/// A call that failed, other than an edit's rejection, or the transcript not being kept;
+/// the transcript keeps what was appended before it.
 pub fn run_turn(
     provider: &mut dyn Provider,
-    items: &mut Vec<Value>,
+    transcript: &mut Transcript,
     context: &mut TurnContext,
     max_calls: u32,
-) -> Result<TurnEnd, ProviderError> {
+) -> Result<TurnEnd, TurnError> {
     for _ in 0..max_calls {
         if context.interrupt.load(Ordering::SeqCst) {
             return Ok(TurnEnd::Interrupted);
         }
-        let response = provider.send(items)?;
+        take_up_edit(transcript)?;
         context.calls += 1;
+        let response = match provider.send(&transcript.items) {
+            Ok(response) => response,
+            Err(e) if transcript.edit_pending() && e.status == 400 => {
+                revert(transcript, e)?;
+                continue;
+            }
+            Err(e) => return Err(TurnError::Provider(e)),
+        };
+        transcript.accepted();
         let digest = responses::digest(&response);
-        items.extend(digest.items);
+        transcript.items.extend(digest.items);
+        let interrupted = run_tools(&digest.calls, transcript, context);
+        take_up_edit(transcript)?;
+        transcript.save(true)?;
+        if interrupted {
+            return Ok(TurnEnd::Interrupted);
+        }
         if digest.calls.is_empty() {
             return Ok(TurnEnd::Replied(digest.reply));
         }
-        for (k, call) in digest.calls.iter().enumerate() {
-            match run_tool(call, context, k + 1) {
-                Some(result) => items.push(responses::tool_result(&call.call_id, &result)),
-                None => {
-                    for open in digest.calls.iter().skip(k) {
-                        items.push(responses::tool_result(&open.call_id, INTERRUPTED));
-                    }
-                    return Ok(TurnEnd::Interrupted);
-                }
-            }
-        }
     }
     Ok(TurnEnd::StoppedMaxCalls)
+}
+
+/// Runs the calls in order, appending each result; whether the person interrupted them, in
+/// which case that call and the ones after it get [`INTERRUPTED`].
+fn run_tools(calls: &[Call], transcript: &mut Transcript, context: &TurnContext) -> bool {
+    for (k, call) in calls.iter().enumerate() {
+        let Some(result) = run_tool(call, context, k + 1) else {
+            for open in calls.iter().skip(k) {
+                transcript
+                    .items
+                    .push(responses::tool_result(&open.call_id, INTERRUPTED));
+            }
+            return true;
+        };
+        transcript
+            .items
+            .push(responses::tool_result(&call.call_id, &result));
+    }
+    false
+}
+
+/// Takes up an edit of `transcript.json` and tells the model, in Freehand's words.
+fn take_up_edit(transcript: &mut Transcript) -> io::Result<()> {
+    let note = match transcript.adopt_edit()? {
+        Edit::None => return Ok(()),
+        Edit::Loaded {
+            before,
+            after,
+            kept,
+        } => {
+            let kept = if kept > 0 {
+                format!("; the {kept} items of the current turn were appended after them")
+            } else {
+                String::new()
+            };
+            format!(
+                "[harness] loaded your edited transcript.json ({before} -> {after} items{kept})."
+            )
+        }
+        Edit::Unreadable(why) => format!(
+            "[harness] transcript.json was edited but could not be loaded ({why}); the previous transcript is used."
+        ),
+    };
+    transcript.items.push(responses::note(&note));
+    Ok(())
+}
+
+/// The service rejected an edit: the last-good copy replaces it, with a note saying why,
+/// or, when the copy does not read, the error ends the turn.
+fn revert(transcript: &mut Transcript, error: ProviderError) -> Result<(), TurnError> {
+    if transcript.restore_last_good().is_err() {
+        return Err(TurnError::Provider(error));
+    }
+    let body: String = error.body.chars().take(1500).collect();
+    transcript.items.push(responses::note(&format!(
+        "[harness] the API rejected your edited transcript (HTTP {}); the last accepted transcript was restored. Error: {body}",
+        error.status
+    )));
+    transcript.save(true)?;
+    Ok(())
 }
 
 /// The result of the `k`th call of a response, or `None` when the person interrupted it.

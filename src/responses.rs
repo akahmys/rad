@@ -9,6 +9,12 @@ pub fn user(text: &str) -> Value {
     json!({"type": "message", "role": "user", "content": [{"type": "input_text", "text": text}]})
 }
 
+/// A note from `rad` to the model, a developer message, as Freehand's `Responses.note`.
+#[must_use]
+pub fn note(text: &str) -> Value {
+    json!({"type": "message", "role": "developer", "content": [{"type": "input_text", "text": text}]})
+}
+
 /// A tool's result, answering the call `call_id`.
 #[must_use]
 pub fn tool_result(call_id: &str, output: &str) -> Value {

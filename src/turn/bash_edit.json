@@ -1,0 +1,32 @@
+{
+ "responses": [
+  {
+   "status": "completed",
+   "output": [
+    {
+     "type": "function_call",
+     "id": "fc_1",
+     "call_id": "call_1",
+     "name": "bash",
+     "arguments": "{\"command\": \"printf '%s' '{\\\"items\\\":[{\\\"type\\\":\\\"message\\\",\\\"role\\\":\\\"user\\\",\\\"content\\\":[{\\\"type\\\":\\\"input_text\\\",\\\"text\\\":\\\"Edited.\\\"}]}]}' > transcript.json\"}"
+    }
+   ]
+  },
+  {
+   "status": "completed",
+   "output": [
+    {
+     "type": "message",
+     "id": "msg_2",
+     "role": "assistant",
+     "content": [
+      {
+       "type": "output_text",
+       "text": "Edited it."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

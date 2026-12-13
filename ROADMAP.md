@@ -25,12 +25,12 @@ not a log; history is in git.
   passed on the clean tree, and `selftest.py` tries every script's check, 42
   cases, the exceptions named in §2.
 - **Pushed**: `main` at `03a758a`, 2026-12-13.
-- **Phase 79 so far**: AWU 1022 to 1026 are done, each with its result in §2
+- **Phase 79 so far**: AWU 1022 to 1027 are done, each with its result in §2
   and its decisions in ADR-0011, 0012 and 0013's 2026-12-13 amendments. `rad`
   is a library and its binary; the transcript is JSON in the provider's
   format; the loop runs `bash` as Freehand's, against a scripted fake
-  provider in the tests; the transcript and its last-good copy are kept as
-  Freehand's, not yet by the loop. The external dependencies are `serde_json` and
+  provider in the tests; the loop keeps the transcript and its last-good copy as
+  Freehand's, an edit's rejection recognised only by HTTP 400 so far. The external dependencies are `serde_json` and
   `rustix`, each approved by the human. Not yet: a real provider and the
   tool's schema it sends, and `rad` in `UNTRUSTED_INPUT` with its fuzz target.
 - **Next**: the next unit of §2's Phase 79, not yet written as an AWU.
@@ -171,6 +171,16 @@ these near completion (PLANNING.md §1).
       `transcript::tests::an_unreadable_transcript_is_restored_from_the_last_good_copy`
       passes, and failed with the transcript read in place of the copy; the
       loop does not call the layer yet
+- [x] AWU 1027: the loop keeps the transcript as Freehand's `run_turn`: an
+      edit taken up before each call and after the tools, with Freehand's
+      note; the transcript saved after each response; an edit the service
+      rejects with HTTP 400 replaced by the last-good copy, with a note, and
+      the call made again. 422 and a rejection inside the stream wait for the
+      real provider, which reads the error's code. **DoD**: a test shows a
+      rejected edit replaced by the copy with the note, and fails with the
+      revert taken out. **Result**:
+      `turn::tests::a_rejected_edit_is_reverted_with_a_note` passes, and
+      failed with the revert taken out
 - [ ] The terminal interface's unit reads Freehand's `ui.py` and `tui.py`
       in full first (the human's choice, 2026-12-13)
 - [ ] Providers, `bash` with a default timeout, the history as Freehand's four

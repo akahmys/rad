@@ -1,0 +1,26 @@
+{
+ "responses": [
+  {
+   "error": {
+    "status": 400,
+    "body": "{\"error\": {\"message\": \"Invalid 'input[0]'\"}}"
+   }
+  },
+  {
+   "status": "completed",
+   "output": [
+    {
+     "type": "message",
+     "id": "msg_1",
+     "role": "assistant",
+     "content": [
+      {
+       "type": "output_text",
+       "text": "Back."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

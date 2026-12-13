@@ -27,14 +27,17 @@ binary's `main` does nothing yet.
 - **`turn`** is the loop: `run_turn` calls the model until it replies without a tool
   call, at most `max_calls` times, and runs each tool call in order; a tool other than
   `bash` is answered `unknown tool <name>`. An interrupt ends the turn and gives every
-  open call the interrupted result.
+  open call the interrupted result. It takes up an edit of the transcript before each
+  call and after the tools, telling the model in a developer note, and saves the
+  transcript after each response. An edit the service rejects with HTTP 400 is replaced
+  by the last-good copy, with a note, and the call made again.
 - **`transcript`** is the history's first layer, as Freehand's: `transcript.json`,
   `{"items": [...]}`, which the model may edit, written through a temporary file, and
   `.state/transcript.last_good.json`, the last one the service accepted. An edit is
   noticed by its bytes differing from those last written; it replaces the items written,
   those appended since stay after it, and it becomes the copy only once the service
   accepts it, or is replaced by the copy if it rejects it. A transcript that does not
-  read opens from its copy. Nothing calls it from the loop yet.
+  read opens from its copy.
 
 The tests run the loop against a scripted fake provider, `src/fake.rs`, which replays a
 committed script and keeps what it was sent; each test writes only under the directory

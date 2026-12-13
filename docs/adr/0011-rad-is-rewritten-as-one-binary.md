@@ -205,3 +205,24 @@ it, was not taken up twice, moved the copy only once accepted and was
 replaced by the copy when rejected, each failing on a planted defect. The
 loop does not call the layer yet: its notes to the model and the revert on a
 rejection belong with the next layer's unit.
+
+## Amendment, 2026-12-13: the loop keeps the transcript
+
+AWU 1027 gave `run_turn` Freehand's handling of the transcript: an edit taken
+up before each call and after the tools, with Freehand's notes as developer
+messages; the transcript saved after each response; an edit the service
+rejects replaced by the last-good copy, with Freehand's note, and the call
+made again.
+
+Freehand recognises a rejected edit by HTTP 400, by a 422 whose message names
+an input item's content, and by a validation error inside an HTTP 200 stream.
+`rad` recognises only the first: the other two need the error's code and its
+message parsed from the body, which belong with the real provider. Freehand
+queues its notes and joins them into one; `rad` appends each at once, the same
+while one note at most falls between two calls, as now.
+
+Shown: a rejected edit reverted with its note failed with the revert taken
+out; a rejection with no edit waiting ending the turn, an edit made through
+`bash` mid-turn, an unreadable edit, and an accepted edit becoming the copy
+each failed on a planted defect. The last had no test until a planted
+defect, the acceptance not recorded, passed every other.
